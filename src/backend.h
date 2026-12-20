@@ -1,5 +1,7 @@
 #pragma once
+#include "video.h"
 #include <QAudioSink>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QSaveFile>
 #include <QTimer>
@@ -13,6 +15,9 @@ class Backend : public QObject {
     Q_PROPERTY(bool pedal READ pedal NOTIFY changed)
     Q_PROPERTY(int base READ base NOTIFY changed)
     Q_PROPERTY(bool recording READ recording NOTIFY changed)
+    Q_PROPERTY(bool filming READ filming NOTIFY changed)
+    Q_PROPERTY(bool exporting READ exporting NOTIFY changed)
+    Q_PROPERTY(bool videoError READ videoError NOTIFY changed)
     Q_PROPERTY(QString saved READ saved NOTIFY changed)
     Q_PROPERTY(bool failed READ failed NOTIFY changed)
     Q_PROPERTY(bool audioError READ audioError NOTIFY changed)
@@ -26,6 +31,9 @@ class Backend : public QObject {
     bool pedal() const { return latched || space; }
     int base() const { return first; }
     bool recording() const { return file.isOpen(); }
+    bool filming() const { return videoMode && recording(); }
+    bool exporting() const { return busy; }
+    bool videoError() const { return encodeError; }
     QString saved() const { return path; }
     bool failed() const { return writeError; }
     bool audioError() const { return unavailable; }
@@ -37,6 +45,7 @@ class Backend : public QObject {
     Q_INVOKABLE void level(double value) { volume = value; }
     Q_INVOKABLE void tempo(int value) { bpm = value; }
     Q_INVOKABLE void record();
+    Q_INVOKABLE void video();
     bool eventFilter(QObject *, QEvent *) override;
   signals:
     void changed();
@@ -63,6 +72,13 @@ class Backend : public QObject {
     unsigned serial = 0;
     QHash<int, int> down;
     bool latched = false, space = false, unavailable = false;
+    bool videoMode = false, busy = false, encodeError = false;
+    unsigned origin = 0;
+    QList<PianoState> timeline;
+    QFutureWatcher<bool> encoder;
+    QString movie;
+    void begin(bool asVideo);
+    void snapshot();
     QSaveFile file;
     QString path;
     bool writeError = false;

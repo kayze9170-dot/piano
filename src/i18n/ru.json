@@ -1,7 +1,6 @@
 {
   "Volume": "Громкость",
   "■  Stop": "■  Стоп",
-  "●  Record": "●  Запись",
   "Sustain": "Педаль",
   "Metronome": "Метроном",
   "Audio unavailable. Check the output device and restart Piano.": "Нет звука. Проверьте устройство вывода и перезапустите Piano.",
@@ -14,5 +13,8 @@
   "Space   —   hold sustain     ·     ← →   —   shift octave": "Пробел — удерживать педаль     ·     ← → — сменить октаву",
   "F2   —   metronome     ·     F4   —   record WAV": "F2 — метроном     ·     F4 — запись WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — отпустить клавиши     ·     Ctrl+Q — выход",
-  "Close": "Закрыть"
+  "Close": "Закрыть",
+  "MP4 failed. Check FFmpeg. Audio: %1": "Ошибка MP4. Проверьте FFmpeg. Звук: %1",
+  "Saving MP4…": "Сохранение MP4…",
+  "F5   —   record video with sound (MP4)": "F5 — запись видео со звуком (MP4)"
 }

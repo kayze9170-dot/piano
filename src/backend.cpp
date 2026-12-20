@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QStandardPaths>
+#include <QtConcurrentRun>
 #include <cmath>
 
 Backend::Backend() {
@@ -23,12 +24,21 @@ Backend::Backend() {
         s.gain = 0.44 / std::sqrt(peak * 6000.);
     }
     qApp->installEventFilter(this);
+    connect(this, &Backend::changed, this, &Backend::snapshot);
+    connect(&encoder, &QFutureWatcher<bool>::finished, this, [this] {
+        busy = false;
+        encodeError = !encoder.result();
+        if (!encodeError)
+            path = movie;
+        emit changed();
+    });
     connect(&flush, &QTimer::timeout, this, &Backend::drain);
 }
 Backend::~Backend() {
     sink.reset();
     if (recording())
         finish();
+    encoder.waitForFinished();
 }
 void Backend::startAudio() {
     QAudioFormat fmt;
@@ -195,12 +205,35 @@ bool Backend::eventFilter(QObject *, QEvent *e) {
         press(source, first + k);
     return true;
 }
-void Backend::record() {
-    if (recording()) {
-        finish();
+void Backend::snapshot() {
+    if (!filming())
         return;
-    }
-    QString dir = QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/Piano";
+    auto keys = down.values();
+    std::sort(keys.begin(), keys.end());
+    keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+    timeline.append({timeline.isEmpty() ? 0U : head.load() - origin, first, keys, pedal()});
+}
+void Backend::record() {
+    if (recording() && !videoMode)
+        finish();
+    else if (!recording())
+        begin(false);
+}
+void Backend::video() {
+    if (filming())
+        finish();
+    else if (!recording())
+        begin(true);
+}
+void Backend::begin(bool asVideo) {
+    if (busy || unavailable)
+        return;
+    videoMode = asVideo;
+    encodeError = false;
+    timeline.clear();
+    QString dir = QStandardPaths::writableLocation(asVideo ? QStandardPaths::MoviesLocation
+                                                           : QStandardPaths::MusicLocation) +
+                  "/Piano";
     path = dir + QDateTime::currentDateTime().toString("/yyyy-MM-dd_HH-mm-ss-zzz.wav");
     file.setFileName(path);
     writeError =
@@ -210,7 +243,8 @@ void Backend::record() {
             file.cancelWriting(), file.commit();
         path.clear();
     } else {
-        tail = head.load();
+        origin = head.load();
+        tail = origin;
         overflow = false;
         capturing = ++take;
         flush.start(100);
@@ -251,5 +285,16 @@ void Backend::finish() {
     stream << bytes;
     if (!file.commit())
         writeError = true;
+    if (videoMode && !writeError) {
+        movie = path.chopped(4) + ".mp4";
+        busy = true;
+        encoder.setFuture(
+            QtConcurrent::run([wav = path, target = movie, states = std::move(timeline), bytes] {
+                if (!encodeVideo(wav, target, states, bytes / 2))
+                    return false;
+                QFile::remove(wav);
+                return true;
+            }));
+    }
     emit changed();
 }

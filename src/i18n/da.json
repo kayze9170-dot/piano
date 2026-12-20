@@ -1,7 +1,6 @@
 {
   "Volume": "Lydstyrke",
   "■  Stop": "■  Stop",
-  "●  Record": "●  Optag",
   "Sustain": "Pedal",
   "Metronome": "Metronom",
   "Audio unavailable. Check the output device and restart Piano.": "Ingen lyd. Tjek lydudgangen og genstart Piano.",
@@ -14,5 +13,8 @@
   "Space   —   hold sustain     ·     ← →   —   shift octave": "Mellemrum — hold pedalen     ·     ← → — skift oktav",
   "F2   —   metronome     ·     F4   —   record WAV": "F2 — metronom     ·     F4 — optag WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — slip tangenterne     ·     Ctrl+Q — afslut",
-  "Close": "Luk"
+  "Close": "Luk",
+  "MP4 failed. Check FFmpeg. Audio: %1": "MP4-fejl. Tjek FFmpeg. Lyd: %1",
+  "Saving MP4…": "Gemmer MP4…",
+  "F5   —   record video with sound (MP4)": "F5 — optag video med lyd (MP4)"
 }

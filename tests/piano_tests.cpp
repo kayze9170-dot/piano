@@ -1,4 +1,5 @@
 #include <QDir>
+#include <QProcess>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -220,6 +221,50 @@ private slots:
         b.record();
         QVERIFY(!b.failed());
         QVERIFY(QFileInfo(b.saved()).size()>4800);
+    }
+
+    void videoRecording() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Backend piano;
+        const auto home = qgetenv("HOME");
+        qputenv("HOME", dir.path().toUtf8());
+        piano.video();
+        qputenv("HOME", home);
+        QVERIFY(piano.filming());
+        piano.record();
+        QVERIFY(piano.filming());
+        auto wav = piano.saved();
+        std::array<float, 1600> frame{};
+        for (int i = 0; i < 60; ++i) {
+            if (i == 3) piano.press(1, 60);
+            if (i == 9) piano.press(2, 64);
+            if (i == 15) piano.press(3, 67);
+            if (i == 20) piano.sustain(true, true);
+            if (i == 32) piano.release(1);
+            if (i == 36) piano.release(2);
+            if (i == 40) piano.release(3);
+            if (i == 45) piano.press(4, 70);
+            if (i == 53) piano.panic();
+            piano.render(frame);
+        }
+        piano.video();
+        QVERIFY(piano.exporting());
+        QTRY_VERIFY_WITH_TIMEOUT(!piano.exporting(), 20000);
+        QVERIFY(!piano.videoError());
+        QVERIFY(!QFileInfo::exists(wav));
+        QVERIFY(piano.saved().endsWith(".mp4"));
+        QProcess probe;
+        probe.start("ffprobe", {"-v","error","-show_entries","stream=codec_name,channels,nb_frames",
+                                "-of","default",piano.saved()});
+        QVERIFY(probe.waitForFinished());
+        const auto info = probe.readAllStandardOutput();
+        QVERIFY(info.contains("codec_name=h264"));
+        QVERIFY(info.contains("nb_frames=60"));
+        QVERIFY(info.contains("codec_name=aac"));
+        QVERIFY(info.contains("channels=2"));
+        if (qEnvironmentVariableIsSet("PIANO_DEMO"))
+            QVERIFY(QFile::copy(piano.saved(), qEnvironmentVariable("PIANO_DEMO")));
     }
 
     void wavRecording() {

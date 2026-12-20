@@ -1,7 +1,6 @@
 {
   "Volume": "Volume",
   "■  Stop": "■  Stop",
-  "●  Record": "●  Record",
   "Sustain": "Sustain",
   "Metronome": "Metronome",
   "Audio unavailable. Check the output device and restart Piano.": "Audio unavailable. Check the output device and restart Piano.",
@@ -14,5 +13,8 @@
   "Space   —   hold sustain     ·     ← →   —   shift octave": "Space   —   hold sustain     ·     ← →   —   shift octave",
   "F2   —   metronome     ·     F4   —   record WAV": "F2   —   metronome     ·     F4   —   record WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc   —   release notes     ·     Ctrl+Q   —   quit",
-  "Close": "Close"
+  "Close": "Close",
+  "MP4 failed. Check FFmpeg. Audio: %1": "MP4 failed. Check FFmpeg. Audio: %1",
+  "Saving MP4…": "Saving MP4…",
+  "F5   —   record video with sound (MP4)": "F5   —   record video with sound (MP4)"
 }

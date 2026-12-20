@@ -33,7 +33,12 @@ ApplicationWindow {
     Shortcut { sequence: "?"; onActivated: help.open() }
     Shortcut { sequence: "Escape"; onActivated: backend.panic() }
     Shortcut { sequence: "F2"; onActivated: win.ticking = !win.ticking }
-    Shortcut { sequence: "F4"; enabled: !backend.audioError; onActivated: backend.record() }
+    onClosing: {
+        if (backend.filming) backend.video()
+        else if (backend.recording) backend.record()
+    }
+    Shortcut { sequence: "F5"; enabled: !backend.exporting && (!backend.recording || backend.filming); onActivated: backend.video() }
+    Shortcut { sequence: "F4"; enabled: !backend.exporting && !backend.filming; onActivated: backend.record() }
     component Pad: Rectangle {
         id: pad
         property string label
@@ -85,11 +90,19 @@ ApplicationWindow {
                 onMoved: backend.level(value)
             }
             Pad {
-                label: backend.recording ? qsTr("■  Stop") : qsTr("●  Record")
+                label: backend.recording && !backend.filming ? qsTr("■  Stop") : "●  WAV"
                 ink: theme.light ? "#b8213c" : "#ff8585"
                 lit: true
-                enabled: !backend.audioError
+                enabled: !backend.exporting && !backend.filming && (!backend.audioError || backend.recording)
                 onHit: backend.record()
+            }
+            Pad {
+                objectName: "videoButton"
+                label: backend.filming ? qsTr("■  Stop") : "●  MP4"
+                ink: backend.filming ? "#ff6868" : win.mint
+                lit: true
+                enabled: !backend.exporting && (backend.filming || (!backend.audioError && !backend.recording))
+                onHit: backend.video()
             }
             Pad { label: "?"; onHit: help.open() }
         }
@@ -189,9 +202,11 @@ ApplicationWindow {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideMiddle
             font.pixelSize: win.narrow ? 12 : 14
-            color: backend.audioError || backend.failed ? "#e46565" : backend.notes.length ? win.mint : theme.foreground
+            color: backend.audioError || backend.failed || backend.videoError ? "#e46565" : backend.notes.length ? win.mint : theme.foreground
             text: backend.audioError ? qsTr("Audio unavailable. Check the output device and restart Piano.")
                 : backend.failed ? qsTr("Recording error. Check free disk space.")
+                : backend.videoError ? qsTr("MP4 failed. Check FFmpeg. Audio: %1").arg(backend.saved)
+                : backend.exporting ? qsTr("Saving MP4…")
                 : backend.notes.length ? backend.notes.map(n=>win.pitch(Number(n))).join("    ·    ")
                 : backend.recording ? qsTr("Recording…") : backend.saved || qsTr("Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave")
         }
@@ -211,6 +226,7 @@ ApplicationWindow {
             Label { text: qsTr("Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave") }
             Label { text: qsTr("Space   —   hold sustain     ·     ← →   —   shift octave") }
             Label { text: qsTr("F2   —   metronome     ·     F4   —   record WAV") }
+            Label { text: qsTr("F5   —   record video with sound (MP4)") }
             Label { text: qsTr("Esc   —   release notes     ·     Ctrl+Q   —   quit") }
             Label { text: "Salamander Grand Piano  ·  Alexander Holm  ·  CC BY 3.0"; opacity: 0.65; font.pixelSize: 12 }
             Pad { label: qsTr("Close"); onHit: help.close() }

@@ -1,7 +1,6 @@
 {
   "Volume": "الصوت",
   "■  Stop": "■  إيقاف",
-  "●  Record": "●  تسجيل",
   "Sustain": "الدواسة",
   "Metronome": "المسرع",
   "Audio unavailable. Check the output device and restart Piano.": "تحقق من مخرج الصوت وأعد تشغيل التطبيق.",
@@ -14,5 +13,8 @@
   "Space   —   hold sustain     ·     ← →   —   shift octave": "مسافة — الدواسة     ·     ← → — الأوكتاف",
   "F2   —   metronome     ·     F4   —   record WAV": "F2 — المسرع     ·     F4 — تسجيل WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — تحرير المفاتيح     ·     Ctrl+Q — خروج",
-  "Close": "إغلاق"
+  "Close": "إغلاق",
+  "MP4 failed. Check FFmpeg. Audio: %1": "تعذر حفظ MP4. تحقق من FFmpeg. الصوت: %1",
+  "Saving MP4…": "جارٍ حفظ MP4…",
+  "F5   —   record video with sound (MP4)": "F5 — تسجيل فيديو مع الصوت (MP4)"
 }
