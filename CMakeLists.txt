@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Multimedia Concurrent Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Multimedia Concurrent Test)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -18,13 +18,21 @@ list(REMOVE_ITEM piano_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(piano_core STATIC ${piano_sources})
 target_include_directories(piano_core PUBLIC src)
 target_link_libraries(piano_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Multimedia Qt6::Concurrent)
-target_compile_options(piano_core PUBLIC -Wall -Wextra)
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Concurrent)
+if(MSVC)
+  target_compile_options(piano_core PUBLIC /W4 /utf-8)
+else()
+  target_compile_options(piano_core PUBLIC -Wall -Wextra)
+endif()
 
 add_library(piano_resources OBJECT src/resources.qrc)
 target_link_libraries(piano_resources PRIVATE Qt6::Core)
 add_executable(piano src/main.cpp $<TARGET_OBJECTS:piano_resources>)
 target_link_libraries(piano PRIVATE piano_core)
+if(WIN32)
+  set_target_properties(piano PROPERTIES WIN32_EXECUTABLE TRUE OUTPUT_NAME Piano)
+  target_sources(piano PRIVATE share/piano.rc)
+endif()
 
 # The tests load the real Main.qml, so they carry the resources too.
 enable_testing()

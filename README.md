@@ -2,7 +2,17 @@
 
 # Piano
 
-Локальное пианино для Linux. Запустите Piano из меню приложений или командой `./build/piano`. Интернет для игры не нужен.
+Локальное пианино для Windows и Linux с записью WAV и MP4. Интернет для игры не нужен.
+
+**[Скачать для Windows 10/11 x64](https://github.com/kayze9170-dot/piano/releases/latest/download/Piano-Windows-x64.zip)**
+
+Распакуйте **весь ZIP** и запустите `Piano.exe` из папки Piano. Оставьте библиотеки DLL и вложенные папки рядом с программой. Установка Qt и FFmpeg не требуется. Приложение без цифровой подписи. Для редакций Windows N необходим пакет мультимедийных компонентов.
+
+**[Скачать для Arch Linux / Omarchy x86-64](https://github.com/kayze9170-dot/piano/releases/latest/download/Piano-Linux-x86_64.tar.gz)**
+
+Распакуйте архив и запустите `./Piano/piano`. Сборка использует системные библиотеки Qt 6.12 (Base, Declarative, Multimedia, SVG и Wayland) и FFmpeg. Для других дистрибутивов используйте сборку из исходников.
+
+## Управление
 
 | Клавиши | Действие |
 |---|---|
@@ -25,7 +35,11 @@
 
 Записи WAV сохраняются в папку Piano системного каталога музыки в формате WAV, 48 кГц, 16 бит, моно. Метроном попадает в запись. При закрытии окна текущая запись сохраняется автоматически.
 
-## Сборка
+## Сборка для Windows
+
+В окружении Qt 6.12 с компилятором x64 выполните `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`, затем `cmake --build build --target piano`. Для упаковки скопируйте Piano.exe в папку dist и выполните `windeployqt --release --qmldir src dist/Piano.exe`. Для записи MP4 поместите FFmpeg с libx264 и AAC в `dist/tools/ffmpeg.exe`. В опубликованном архиве также есть шрифты Liberation Sans и лицензии компонентов.
+
+## Сборка для Linux
 
 Для записи MP4 нужны FFmpeg с libx264 и AAC, для тестов также ffprobe. Нужны CMake, компилятор C++17, Qt 6.11+ с модулями Base, Declarative, Multimedia, SVG и Wayland. Запустите `bin/test`, затем `cmake --install build --prefix ~/.local`. Переменная `PIANO_TEST_SOUND=1` включает проверку системного аудиовыхода тишиной.
 

@@ -254,6 +254,7 @@ private slots:
         QVERIFY(!piano.videoError());
         QVERIFY(!QFileInfo::exists(wav));
         QVERIFY(piano.saved().endsWith(".mp4"));
+        QCOMPARE(piano.saved(), wav.chopped(4) + ".mp4");
         QProcess probe;
         probe.start("ffprobe", {"-v","error","-show_entries","stream=codec_name,channels,nb_frames",
                                 "-of","default",piano.saved()});
@@ -282,6 +283,7 @@ private slots:
             b.render(out);
         }
         qputenv("HOME",home);
+        QVERIFY(path.endsWith(".wav"));
         QFile wav(path);
         QVERIFY(wav.open(QIODevice::ReadOnly));
         QCOMPARE(wav.size(),9644);

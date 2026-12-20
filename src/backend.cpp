@@ -234,7 +234,7 @@ void Backend::begin(bool asVideo) {
     QString dir = QStandardPaths::writableLocation(asVideo ? QStandardPaths::MoviesLocation
                                                            : QStandardPaths::MusicLocation) +
                   "/Piano";
-    path = dir + QDateTime::currentDateTime().toString("/yyyy-MM-dd_HH-mm-ss-zzz.wav");
+    path = dir + QDateTime::currentDateTime().toString("/yyyy-MM-dd_HH-mm-ss-zzz") + ".wav";
     file.setFileName(path);
     writeError =
         !QDir().mkpath(dir) || !file.open(QIODevice::WriteOnly) || file.write(QByteArray(44, 0)) != 44;

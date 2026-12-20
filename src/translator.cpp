@@ -129,7 +129,12 @@ void Translator::reload() {
         m_watcher.addPath(m_languageFile);
 
     // Catalogs are compiled in, so only a different language needs a reload.
+#ifdef Q_OS_WIN
+    const QString language = QFileInfo::exists(m_languageFile) ? readLanguage(m_languageFile)
+        : QLocale::system().name().section('_', 0, 0);
+#else
     const QString language = readLanguage(m_languageFile);
+#endif
     if (language == this->language())
         return;
 

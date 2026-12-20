@@ -1,5 +1,6 @@
 
 #include <QGuiApplication>
+#include <QFontDatabase>
 #include <QIcon>
 #include <QKeySequence>
 #include <QQmlApplicationEngine>
@@ -14,9 +15,19 @@
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
+#ifdef Q_OS_WIN
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+#endif
     QGuiApplication app(argc, argv);
     app.setApplicationName("piano");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion("1.0.0");
+#ifdef Q_OS_WIN
+    const QString fonts = QCoreApplication::applicationDirPath() + "/fonts/";
+    if (QFontDatabase::addApplicationFont(fonts + "LiberationSans-Regular.ttf") >= 0) {
+        QFontDatabase::addApplicationFont(fonts + "LiberationSans-Bold.ttf");
+        app.setFont(QFont("Liberation Sans"));
+    }
+#endif
 
     // Matches the window to piano.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers

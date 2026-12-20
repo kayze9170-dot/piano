@@ -1,4 +1,5 @@
 #include "video.h"
+#include <QCoreApplication>
 #include <QDebug>
 #include <QFile>
 #include <QPainter>
@@ -35,7 +36,7 @@ void draw(QImage &image, const QList<PianoState> &states, int start, int current
     image.fill(ink);
     QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing);
-    QFont font("DejaVu Sans");
+    QFont font;
     font.setPixelSize(28);
     font.setBold(true);
     p.setFont(font);
@@ -102,7 +103,12 @@ bool encodeVideo(const QString &wav, const QString &target, const QList<PianoSta
         return false;
     temp.close();
     QProcess ffmpeg;
-    ffmpeg.start("ffmpeg",
+#ifdef Q_OS_WIN
+    const QString encoder = QCoreApplication::applicationDirPath() + "/tools/ffmpeg.exe";
+#else
+    const QString encoder = "ffmpeg";
+#endif
+    ffmpeg.start(encoder,
                  {"-v",      "error",       "-y",         "-f",         "rawvideo", "-pixel_format",
                   "bgra",    "-video_size", "1280x720",   "-framerate", "30",       "-i",
                   "pipe:0",  "-i",          wav,          "-c:v",       "libx264",  "-threads",
