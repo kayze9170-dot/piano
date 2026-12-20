@@ -7,7 +7,7 @@ ApplicationWindow {
     id: win
     width: 1060
     height: 510
-    minimumWidth: 790
+    minimumWidth: 480
     minimumHeight: 390
     visible: true
     title: "Piano"
@@ -16,6 +16,7 @@ ApplicationWindow {
     Material.accent: theme.accent
     Material.background: theme.background
     Material.foreground: theme.foreground
+    readonly property bool narrow: width < 760
     readonly property color mint: theme.light ? "#16745d" : "#80dfbd"
     readonly property var names: ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"]
     readonly property string letters: "ZSXDCVGBHNJMQ2W3ER5T6Y7UI"
@@ -40,7 +41,7 @@ ApplicationWindow {
         property color ink: win.mint
         signal hit()
         implicitHeight: 36
-        implicitWidth: Math.max(36, caption.implicitWidth + 22)
+        implicitWidth: Math.max(win.narrow ? 29 : 36, caption.implicitWidth + (win.narrow ? 12 : 22))
         radius: theme.radius
         color: Qt.alpha(lit ? ink : theme.foreground, hover.pressed ? 0.25 : hover.containsMouse ? 0.16 : lit ? 0.13 : 0.07)
         border.color: lit ? ink : "transparent"
@@ -49,7 +50,7 @@ ApplicationWindow {
             id: caption
             anchors.centerIn: parent
             text: pad.label
-            font.pixelSize: 14
+            font.pixelSize: win.narrow ? 12 : 14
             font.weight: Font.DemiBold
             color: pad.lit ? pad.ink : theme.foreground
         }
@@ -68,14 +69,14 @@ ApplicationWindow {
         RowLayout {
             LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
             LayoutMirroring.childrenInherit: true
-            spacing: 12
+            spacing: win.narrow ? 6 : 12
             Image { source: "qrc:/piano.svg"; sourceSize: Qt.size(42,42) }
             Column {
                 Label { text: "Piano"; font.pixelSize: 23; font.bold: true }
                 Label { text: "YAMAHA  C5"; font.letterSpacing: 2; font.pixelSize: 10; color: win.mint }
             }
             Item { Layout.fillWidth: true }
-            Label { text: qsTr("Volume"); opacity: 0.78 }
+            Label { visible: !win.narrow; text: qsTr("Volume"); opacity: 0.78 }
             Slider {
                 Layout.preferredWidth: Math.min(win.width*0.16,200)
                 focusPolicy: Qt.NoFocus
@@ -98,14 +99,14 @@ ApplicationWindow {
             LayoutMirroring.childrenInherit: true
             spacing: 5
             Pad { label: "−"; enabled: backend.base>24; onHit: backend.shift(-1) }
-            Label { text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: 85; font.bold: true }
+            Label { text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: win.narrow ? 63 : 85; font.bold: true }
             Pad { label: "+"; enabled: backend.base<84; onHit: backend.shift(1) }
             Item { Layout.fillWidth: true }
             Pad { label: qsTr("Sustain"); lit: backend.pedal; onHit: backend.sustain(!backend.pedal,false) }
             Item { Layout.fillWidth: true }
             Pad { label: qsTr("Metronome"); lit: win.ticking; onHit: win.ticking = !win.ticking }
             Pad { label: "−"; enabled: win.bpm>30; onHit: win.bpm-- }
-            Label { text: win.bpm+" BPM"; Layout.preferredWidth: 78; horizontalAlignment: Text.AlignHCenter; font.bold: true }
+            Label { text: win.bpm+" BPM"; Layout.preferredWidth: win.narrow ? 66 : 78; horizontalAlignment: Text.AlignHCenter; font.bold: true }
             Pad { label: "+"; enabled: win.bpm<240; onHit: win.bpm++ }
         }
         Rectangle {
@@ -144,7 +145,7 @@ ApplicationWindow {
                         }
                         Column {
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 10
+                            anchors.bottomMargin: keycap.dark ? 10 : Math.min(36,board.height*0.06)
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 4
                             Text {
@@ -187,7 +188,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideMiddle
-            font.pixelSize: 14
+            font.pixelSize: win.narrow ? 12 : 14
             color: backend.audioError || backend.failed ? "#e46565" : backend.notes.length ? win.mint : theme.foreground
             text: backend.audioError ? qsTr("Audio unavailable. Check the output device and restart Piano.")
                 : backend.failed ? qsTr("Recording error. Check free disk space.")
