@@ -20,7 +20,7 @@ int main(int argc, char *argv[]) {
 #endif
     QGuiApplication app(argc, argv);
     app.setApplicationName("piano");
-    app.setApplicationVersion("1.1.0");
+    app.setApplicationVersion("1.2.0");
 #ifdef Q_OS_WIN
     const QString fonts = QCoreApplication::applicationDirPath() + "/fonts/";
     if (QFontDatabase::addApplicationFont(fonts + "LiberationSans-Regular.ttf") >= 0) {

@@ -1,4 +1,5 @@
 #pragma once
+#include <QVariant>
 #include "video.h"
 #include <QAudioSink>
 #include <QFutureWatcher>
@@ -12,7 +13,7 @@
 class Backend : public QObject {
     Q_OBJECT
     Q_PROPERTY(QStringList notes READ notes NOTIFY changed)
-    Q_PROPERTY(QList<int> lastTake READ lastTake NOTIFY takeChanged)
+    Q_PROPERTY(QVariantList lastTake READ lastTake NOTIFY takeChanged)
     Q_PROPERTY(bool pedal READ pedal NOTIFY changed)
     Q_PROPERTY(int base READ base NOTIFY changed)
     Q_PROPERTY(bool recording READ recording NOTIFY changed)
@@ -29,7 +30,7 @@ class Backend : public QObject {
     void render(QSpan<float> out);
     void renderStereo(QSpan<float> out);
     QStringList notes() const;
-    QList<int> lastTake() const { return previousNotes; }
+    QVariantList lastTake() const { return previousNotes; }
     bool pedal() const { return latched || space; }
     int base() const { return first; }
     bool recording() const { return file.isOpen(); }
@@ -51,7 +52,6 @@ class Backend : public QObject {
     bool eventFilter(QObject *, QEvent *) override;
   signals:
     void changed();
-    void notePlayed(int note);
     void takeChanged();
 
   private:
@@ -83,7 +83,10 @@ class Backend : public QObject {
     QString movie;
     void begin(bool asVideo);
     void snapshot();
-    QList<int> takeNotes, previousNotes;
+    QVariantList takeNotes, previousNotes;
+    QHash<int, int> heldNotes;
+    void beginNote(int source, int note);
+    void endNote(int source);
     QSaveFile file;
     QString path;
     bool writeError = false;

@@ -28,16 +28,16 @@ ApplicationWindow {
     onActiveChanged: if (!active) backend.panic()
     function toggleLesson() {
         if (lesson.visible) lesson.exitLesson()
-        else lesson.start(backend.lastTake.length ? 4 : 0)
+        else library.open()
     }
-    Shortcut { sequence: "F3"; onActivated: win.toggleLesson() }
-    Shortcut { sequence: "Return"; enabled: lesson.visible && !help.visible; onActivated: lesson.start(lesson.selection) }
+    Shortcut { sequence: "F3"; onActivated: library.visible ? library.close() : library.open() }
+    Shortcut { sequence: "Return"; enabled: lesson.visible && !help.visible && !library.visible; onActivated: lesson.start(lesson.selection) }
     Shortcut { sequence: "Left"; enabled: !lesson.visible; onActivated: backend.shift(-1) }
     Shortcut { sequence: "Right"; enabled: !lesson.visible; onActivated: backend.shift(1) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Shortcut { sequence: "F1"; onActivated: help.open() }
     Shortcut { sequence: "?"; onActivated: help.open() }
-    Shortcut { sequence: "Escape"; enabled: !help.visible; onActivated: { if (lesson.visible) lesson.exitLesson(); else backend.panic() } }
+    Shortcut { sequence: "Escape"; enabled: !help.visible && !library.visible; onActivated: { if (lesson.visible) lesson.exitLesson(); else backend.panic() } }
     Shortcut { sequence: "F2"; onActivated: win.ticking = !win.ticking }
     onClosing: {
         if (backend.filming) backend.video()
@@ -124,7 +124,11 @@ ApplicationWindow {
             LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
             LayoutMirroring.childrenInherit: true
             spacing: 5
-            Pad { visible: lesson.visible; label: "‹"; onHit: lesson.start((lesson.selection+lesson.count-1)%lesson.count) }
+            Pad {
+                visible: lesson.visible
+                label: qsTr("Lessons")
+                onHit: library.open()
+            }
             Label {
                 visible: lesson.visible
                 Layout.fillWidth: true
@@ -134,7 +138,6 @@ ApplicationWindow {
                 font.bold: true
                 font.pixelSize: win.narrow ? 13 : 16
             }
-            Pad { visible: lesson.visible; label: "›"; onHit: lesson.start((lesson.selection+1)%lesson.count) }
             Pad { visible: lesson.visible; label: qsTr("Restart"); onHit: lesson.start(lesson.selection) }
             Pad { visible: !lesson.visible; label: "−"; enabled: backend.base>24; onHit: backend.shift(-1) }
             Label { visible: !lesson.visible; text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: win.narrow ? 63 : 85; font.bold: true }
@@ -150,10 +153,9 @@ ApplicationWindow {
         Practice {
             id: lesson
             visible: false
-            letters: win.letters
             keyRow: pianoKeys
             bpm: win.bpm
-            suspended: help.visible || (!win.active && Qt.platform.pluginName !== "offscreen")
+            suspended: library.visible || help.visible || (!win.active && Qt.platform.pluginName !== "offscreen")
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredHeight: 240
@@ -191,10 +193,10 @@ ApplicationWindow {
                         z: 3
                         anchors.fill: parent
                         radius: 4
-                        visible: lesson.waiting && (lesson.target === keycap.midi || lesson.wrong === keycap.midi)
+                        visible: lesson.visible && lesson.targets.includes(keycap.midi)
                         color: Qt.alpha(border.color,0.25)
                         border.width: 3
-                        border.color: lesson.target === keycap.midi ? "#ffb841" : "#ff5866"
+                        border.color: keycap.playing ? "#27be88" : "#ffb841"
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -207,6 +209,7 @@ ApplicationWindow {
                             GradientStop { position: 1; color: keycap.playing ? "#aaf0d7" : keycap.dark ? "#34383d" : "#fffffc" }
                         }
                         Column {
+                            visible: !lesson.visible && !library.visible
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: board.height<170 ? 4 : keycap.dark ? 10 : Math.min(36,board.height*0.06)
                             anchors.horizontalCenter: parent.horizontalCenter
@@ -258,11 +261,79 @@ ApplicationWindow {
                 : backend.videoError ? qsTr("MP4 failed. Check FFmpeg. Audio: %1").arg(backend.saved)
                 : backend.exporting ? qsTr("Saving MP4…")
                 : lesson.visible && lesson.done ? qsTr("Enter to play again")
-                : lesson.visible ? (lesson.step+1) + " / " + lesson.sequence.length + "    ·    "
-                    + (lesson.wrong >= 0 ? qsTr("Try again") : lesson.waiting ? qsTr("Play now") : qsTr("Get ready"))
-                    + "    " + win.pitch(lesson.target) + "   " + win.letters.charAt(lesson.target-backend.base)
+                : lesson.visible ? qsTr("Hold until the bar ends") + "    ·    " + lesson.passed + " / " + lesson.sequence.length
                 : backend.notes.length ? backend.notes.map(n=>win.pitch(Number(n))).join("    ·    ")
                 : backend.recording ? qsTr("Recording…") : backend.saved || qsTr("Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave")
+        }
+    }
+    Popup {
+        id: library
+        objectName: "library"
+        anchors.centerIn: parent
+        modal: true
+        focus: true
+        width: Math.min(540,win.width-30)
+        height: Math.min(win.height-28,88+list.count*54)
+        padding: 15
+        background: Rectangle { color: theme.background; border.color: theme.accent; radius: theme.radius }
+        function choose(index: int) {
+            close()
+            win.bpm = lesson.tempos[index]
+            lesson.start(index)
+        }
+        onOpened: {
+            list.currentIndex = lesson.selection
+            list.forceActiveFocus()
+        }
+        contentItem: ColumnLayout {
+            spacing: 9
+            RowLayout {
+                Label { text: qsTr("Lessons"); font.bold: true; font.pixelSize: 21; Layout.fillWidth: true }
+                Pad { label: "×"; onHit: library.close() }
+            }
+            ListView {
+                id: list
+                objectName: "lessonList"
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: backend.lastTake.length ? 8 : 7
+                keyNavigationWraps: true
+                Keys.onReturnPressed: library.choose(currentIndex)
+                Keys.onEnterPressed: library.choose(currentIndex)
+                ScrollBar.vertical: ScrollBar {}
+                delegate: Rectangle {
+                    id: entry
+                    required property int index
+                    objectName: "lesson" + index
+                    width: ListView.view.width
+                    height: 54
+                    color: Qt.alpha(win.mint, pointer.containsMouse ? 0.18 : ListView.isCurrentItem ? 0.10 : 0)
+                    Rectangle { width: 3; height: parent.height-10; y: 5; color: win.mint; visible: entry.ListView.isCurrentItem }
+                    Column {
+                        x: 15
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+                        Label { text: lesson.titles[entry.index]; font.bold: true; font.pixelSize: 15 }
+                        Label { text: lesson.details[entry.index]; opacity: 0.75; font.pixelSize: 12 }
+                    }
+                    Label {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 17
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: lesson.tempos[entry.index] + " BPM    ▸"
+                        color: win.mint
+                        font.pixelSize: 13
+                    }
+                    MouseArea {
+                        id: pointer
+                        hoverEnabled: true
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: library.choose(entry.index)
+                    }
+                }
+            }
         }
     }
     Popup {

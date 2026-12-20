@@ -139,17 +139,29 @@ QStringList Backend::notes() const {
             result << QString::number(i);
     return result;
 }
+// Use the same sample clock for the practice roll and the recording.
+void Backend::beginNote(int source, int note) {
+    heldNotes.insert(source, takeNotes.size());
+    takeNotes.append(QVariantMap{{"note", note}, {"start", (head.load() - origin) / 48000.0}});
+}
+void Backend::endNote(int source) {
+    if (!heldNotes.contains(source)) return;
+    auto &entry = takeNotes[heldNotes.take(source)];
+    auto event = entry.toMap();
+    event["length"] = std::max(1.0 / 48000, (head.load() - origin) / 48000.0 - event["start"].toDouble());
+    entry = event;
+}
 void Backend::press(int source, int note) {
     if (note < 21 || note > 108 || down.value(source) == note)
         return;
     release(source);
     down[source] = note;
     gates[note - 21] = ++serial;
-    if (recording()) takeNotes.append(note);
-    emit notePlayed(note);
+    if (recording()) beginNote(source, note);
     emit changed();
 }
 void Backend::release(int source) {
+    endNote(source);
     int note = down.take(source);
     if (!note)
         return;
@@ -163,6 +175,7 @@ void Backend::sustain(bool on, bool keyboard) {
     emit changed();
 }
 void Backend::panic() {
+    for (int source : heldNotes.keys()) endNote(source);
     down.clear();
     for (auto &g : gates)
         g = 0;
@@ -249,6 +262,8 @@ void Backend::begin(bool asVideo) {
         origin = head.load();
         tail = origin;
         overflow = false;
+        for (auto it = down.cbegin(); it != down.cend(); ++it)
+            beginNote(it.key(), it.value());
         capturing = ++take;
         flush.start(100);
     }
@@ -272,6 +287,7 @@ void Backend::drain() {
 }
 void Backend::finish() {
     capturing = false;
+    for (int source : heldNotes.keys()) endNote(source);
     flush.stop();
     drain();
     quint32 bytes = file.pos() - 44;

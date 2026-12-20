@@ -20,9 +20,6 @@
   "Learn": "Learn",
   "Free play": "Free play",
   "Restart": "Restart",
-  "Get ready": "Get ready",
-  "Play now": "Play now",
-  "Try again": "Try again",
   "Enter to play again": "Enter to play again",
   "F3   —   lessons     ·     Enter   —   restart": "F3   —   lessons     ·     Enter   —   restart",
   "C major": "C major",
@@ -30,5 +27,16 @@
   "Twinkle, Twinkle": "Twinkle, Twinkle",
   "Black keys": "Black keys",
   "My recording": "My recording",
-  "Complete!  %1 notes  ·  %2 mistakes": "Complete!  %1 notes  ·  %2 mistakes"
+  "Ural Mountains": "Ural Mountains",
+  "Für Elise": "Für Elise",
+  "TikTok · broken chords": "TikTok · broken chords",
+  "Beethoven · opening": "Beethoven · opening",
+  "C418 · Minecraft · chords": "C418 · Minecraft · chords",
+  "Scale": "Scale",
+  "Melody": "Melody",
+  "Exercise": "Exercise",
+  "Last take": "Last take",
+  "Notes held: %1 / %2": "Notes held: %1 / %2",
+  "Lessons": "Lessons",
+  "Hold until the bar ends": "Hold until the bar ends"
 }
