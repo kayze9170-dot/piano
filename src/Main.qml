@@ -1,0 +1,218 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: win
+    width: 1060
+    height: 510
+    minimumWidth: 790
+    minimumHeight: 390
+    visible: true
+    title: "Piano"
+    color: theme.background
+    Material.theme: theme.light ? Material.Light : Material.Dark
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+    readonly property color mint: theme.light ? "#16745d" : "#80dfbd"
+    readonly property var names: ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"]
+    readonly property string letters: "ZSXDCVGBHNJMQ2W3ER5T6Y7UI"
+    property bool ticking: false
+    property int bpm: 96
+    function pitch(n: int): string { return names[n%12] + (Math.floor(n/12)-1) }
+    onTickingChanged: backend.tempo(ticking ? bpm : 0)
+    onBpmChanged: if (ticking) backend.tempo(bpm)
+    onActiveChanged: if (!active) backend.panic()
+    Shortcut { sequence: "Left"; onActivated: backend.shift(-1) }
+    Shortcut { sequence: "Right"; onActivated: backend.shift(1) }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
+    Shortcut { sequence: "F1"; onActivated: help.open() }
+    Shortcut { sequence: "?"; onActivated: help.open() }
+    Shortcut { sequence: "Escape"; onActivated: backend.panic() }
+    Shortcut { sequence: "F2"; onActivated: win.ticking = !win.ticking }
+    Shortcut { sequence: "F4"; enabled: !backend.audioError; onActivated: backend.record() }
+    component Pad: Rectangle {
+        id: pad
+        property string label
+        property bool lit: false
+        property color ink: win.mint
+        signal hit()
+        implicitHeight: 36
+        implicitWidth: Math.max(36, caption.implicitWidth + 22)
+        radius: theme.radius
+        color: Qt.alpha(lit ? ink : theme.foreground, hover.pressed ? 0.25 : hover.containsMouse ? 0.16 : lit ? 0.13 : 0.07)
+        border.color: lit ? ink : "transparent"
+        opacity: enabled ? 1 : 0.38
+        Label {
+            id: caption
+            anchors.centerIn: parent
+            text: pad.label
+            font.pixelSize: 14
+            font.weight: Font.DemiBold
+            color: pad.lit ? pad.ink : theme.foreground
+        }
+        MouseArea {
+            id: hover
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: pad.hit()
+        }
+    }
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Math.min(28,win.width*0.022)
+        spacing: 13
+        RowLayout {
+            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+            LayoutMirroring.childrenInherit: true
+            spacing: 12
+            Image { source: "qrc:/piano.svg"; sourceSize: Qt.size(42,42) }
+            Column {
+                Label { text: "Piano"; font.pixelSize: 23; font.bold: true }
+                Label { text: "YAMAHA  C5"; font.letterSpacing: 2; font.pixelSize: 10; color: win.mint }
+            }
+            Item { Layout.fillWidth: true }
+            Label { text: qsTr("Volume"); opacity: 0.78 }
+            Slider {
+                Layout.preferredWidth: Math.min(win.width*0.16,200)
+                focusPolicy: Qt.NoFocus
+                value: 0.8
+                Material.accent: win.mint
+                onMoved: backend.level(value)
+            }
+            Pad {
+                label: backend.recording ? qsTr("■  Stop") : qsTr("●  Record")
+                ink: theme.light ? "#b8213c" : "#ff8585"
+                lit: true
+                enabled: !backend.audioError
+                onHit: backend.record()
+            }
+            Pad { label: "?"; onHit: help.open() }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(theme.foreground,0.13) }
+        RowLayout {
+            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+            LayoutMirroring.childrenInherit: true
+            spacing: 5
+            Pad { label: "−"; enabled: backend.base>24; onHit: backend.shift(-1) }
+            Label { text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: 85; font.bold: true }
+            Pad { label: "+"; enabled: backend.base<84; onHit: backend.shift(1) }
+            Item { Layout.fillWidth: true }
+            Pad { label: qsTr("Sustain"); lit: backend.pedal; onHit: backend.sustain(!backend.pedal,false) }
+            Item { Layout.fillWidth: true }
+            Pad { label: qsTr("Metronome"); lit: win.ticking; onHit: win.ticking = !win.ticking }
+            Pad { label: "−"; enabled: win.bpm>30; onHit: win.bpm-- }
+            Label { text: win.bpm+" BPM"; Layout.preferredWidth: 78; horizontalAlignment: Text.AlignHCenter; font.bold: true }
+            Pad { label: "+"; enabled: win.bpm<240; onHit: win.bpm++ }
+        }
+        Rectangle {
+            id: board
+            objectName: "board"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            LayoutMirroring.enabled: false
+            color: "#121517"
+            readonly property bool low: backend.base===24
+            readonly property real unit: width/(low ? 17 : 15)
+            Repeater {
+                model: board.low ? 28 : 25
+                delegate: Rectangle {
+                    id: keycap
+                    required property int index
+                    readonly property int midi: backend.base+index-(board.low ? 3 : 0)
+                    readonly property bool dark: win.names[midi%12].length>1
+                    readonly property bool playing: backend.notes.includes(String(midi))
+                    readonly property int slot: Math.floor(midi/12)*7 + [0,1,1,2,2,3,4,4,5,5,6,6][midi%12] - backend.base/12*7 + (board.low ? 2 : 0)
+                    x: (slot-(dark ? 0.31 : 0))*board.unit+1
+                    width: board.unit*(dark ? 0.62 : 1)-2
+                    height: board.height*(dark ? 0.60 : 1)
+                    z: dark ? 2 : 1
+                    radius: 4
+                    color: dark ? "#07090c" : "#aaa9a5"
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.bottomMargin: keycap.playing ? 2 : keycap.dark ? 9 : 6
+                        anchors.margins: 1
+                        radius: 3
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: keycap.playing ? "#58b696" : keycap.dark ? "#101215" : "#cfcec9" }
+                            GradientStop { position: 0.14; color: keycap.playing ? "#74d7b4" : keycap.dark ? "#1b1e23" : "#f3f2ed" }
+                            GradientStop { position: 1; color: keycap.playing ? "#aaf0d7" : keycap.dark ? "#34383d" : "#fffffc" }
+                        }
+                        Column {
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 4
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: win.letters.charAt(keycap.midi-backend.base)
+                                color: keycap.dark && !keycap.playing ? "#eeeeee" : "#192024"
+                                font.bold: true
+                                font.pixelSize: keycap.dark ? 14 : 18
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: !keycap.dark
+                                text: win.pitch(keycap.midi)
+                                color: "#50575d"
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                z: 4
+                function playAt(px: real, py: real) {
+                    let hit = null
+                    for (let k of board.children) {
+                        if (k === this || k.midi === undefined) continue
+                        if (px>=k.x-1 && px<k.x+k.width+1 && py>=0 && py<k.height && (!hit || hit.z<k.z)) hit=k
+                    }
+                    if (hit) backend.press(-1,hit.midi)
+                    else backend.release(-1)
+                }
+                onPressed: mouse => playAt(mouse.x,mouse.y)
+                onPositionChanged: mouse => { if (pressed) playAt(mouse.x,mouse.y) }
+                onReleased: backend.release(-1)
+                onCanceled: backend.release(-1)
+            }
+        }
+        Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideMiddle
+            font.pixelSize: 14
+            color: backend.audioError || backend.failed ? "#e46565" : backend.notes.length ? win.mint : theme.foreground
+            text: backend.audioError ? qsTr("Audio unavailable. Check the output device and restart Piano.")
+                : backend.failed ? qsTr("Recording error. Check free disk space.")
+                : backend.notes.length ? backend.notes.map(n=>win.pitch(Number(n))).join("    ·    ")
+                : backend.recording ? qsTr("Recording…") : backend.saved || qsTr("Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave")
+        }
+    }
+    Popup {
+        id: help
+        objectName: "help"
+        anchors.centerIn: parent
+        modal: true
+        focus: true
+        padding: 26
+        background: Rectangle { color: theme.background; border.color: theme.accent; radius: theme.radius }
+        contentItem: Column {
+            spacing: 13
+            Label { text: qsTr("Keyboard shortcuts"); font.pixelSize: 22; font.bold: true }
+            Label { text: qsTr("Z S X D C V G B H N J M   —   lower octave") }
+            Label { text: qsTr("Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave") }
+            Label { text: qsTr("Space   —   hold sustain     ·     ← →   —   shift octave") }
+            Label { text: qsTr("F2   —   metronome     ·     F4   —   record WAV") }
+            Label { text: qsTr("Esc   —   release notes     ·     Ctrl+Q   —   quit") }
+            Label { text: "Salamander Grand Piano  ·  Alexander Holm  ·  CC BY 3.0"; opacity: 0.65; font.pixelSize: 12 }
+            Pad { label: qsTr("Close"); onHit: help.close() }
+        }
+    }
+}

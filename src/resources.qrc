@@ -1,0 +1,40 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="piano.svg">../share/piano.svg</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/da.json">i18n/da.json</file>
+        <file>keys/Fs7.pcm</file>
+        <file>keys/Fs6.pcm</file>
+        <file>keys/Fs5.pcm</file>
+        <file>keys/Fs4.pcm</file>
+        <file>keys/Fs3.pcm</file>
+        <file>keys/Fs2.pcm</file>
+        <file>keys/Fs1.pcm</file>
+        <file>keys/Ds7.pcm</file>
+        <file>keys/Ds6.pcm</file>
+        <file>keys/Ds5.pcm</file>
+        <file>keys/Ds4.pcm</file>
+        <file>keys/Ds3.pcm</file>
+        <file>keys/Ds2.pcm</file>
+        <file>keys/Ds1.pcm</file>
+        <file>keys/C8.pcm</file>
+        <file>keys/C7.pcm</file>
+        <file>keys/C6.pcm</file>
+        <file>keys/C5.pcm</file>
+        <file>keys/C4.pcm</file>
+        <file>keys/C3.pcm</file>
+        <file>keys/C2.pcm</file>
+        <file>keys/C1.pcm</file>
+        <file>keys/A7.pcm</file>
+        <file>keys/A6.pcm</file>
+        <file>keys/A5.pcm</file>
+        <file>keys/A4.pcm</file>
+        <file>keys/A3.pcm</file>
+        <file>keys/A2.pcm</file>
+        <file>keys/A1.pcm</file>
+        <file>keys/A0.pcm</file>
+        <file>i18n/ru.json</file>
+        <file>i18n/ar.json</file>
+    </qresource>
+</RCC>

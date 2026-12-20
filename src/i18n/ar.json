@@ -1,0 +1,18 @@
+{
+  "Volume": "الصوت",
+  "■  Stop": "■  إيقاف",
+  "●  Record": "●  تسجيل",
+  "Sustain": "الدواسة",
+  "Metronome": "المسرع",
+  "Audio unavailable. Check the output device and restart Piano.": "تحقق من مخرج الصوت وأعد تشغيل التطبيق.",
+  "Recording error. Check free disk space.": "خطأ في التسجيل. تحقق من مساحة القرص.",
+  "Recording…": "جارٍ التسجيل…",
+  "Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave": "Z – M  /  Q – I     ·     مسافة — الدواسة     ·     ←  →  أوكتاف",
+  "Keyboard shortcuts": "اختصارات لوحة المفاتيح",
+  "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   الأوكتاف المنخفض",
+  "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   الأوكتاف المرتفع",
+  "Space   —   hold sustain     ·     ← →   —   shift octave": "مسافة — الدواسة     ·     ← → — الأوكتاف",
+  "F2   —   metronome     ·     F4   —   record WAV": "F2 — المسرع     ·     F4 — تسجيل WAV",
+  "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — تحرير المفاتيح     ·     Ctrl+Q — خروج",
+  "Close": "إغلاق"
+}

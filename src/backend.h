@@ -1,0 +1,77 @@
+#pragma once
+#include <QAudioSink>
+#include <QHash>
+#include <QSaveFile>
+#include <QTimer>
+#include <array>
+#include <atomic>
+#include <memory>
+
+class Backend : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QStringList notes READ notes NOTIFY changed)
+    Q_PROPERTY(bool pedal READ pedal NOTIFY changed)
+    Q_PROPERTY(int base READ base NOTIFY changed)
+    Q_PROPERTY(bool recording READ recording NOTIFY changed)
+    Q_PROPERTY(QString saved READ saved NOTIFY changed)
+    Q_PROPERTY(bool failed READ failed NOTIFY changed)
+    Q_PROPERTY(bool audioError READ audioError NOTIFY changed)
+  public:
+    Backend();
+    ~Backend() override;
+    void startAudio();
+    void render(QSpan<float> out);
+    QStringList notes() const;
+    bool pedal() const { return latched || space; }
+    int base() const { return first; }
+    bool recording() const { return file.isOpen(); }
+    QString saved() const { return path; }
+    bool failed() const { return writeError; }
+    bool audioError() const { return unavailable; }
+    Q_INVOKABLE void press(int source, int note);
+    Q_INVOKABLE void release(int source);
+    Q_INVOKABLE void shift(int direction);
+    Q_INVOKABLE void sustain(bool on, bool keyboard);
+    Q_INVOKABLE void panic();
+    Q_INVOKABLE void level(double value) { volume = value; }
+    Q_INVOKABLE void tempo(int value) { bpm = value; }
+    Q_INVOKABLE void record();
+    bool eventFilter(QObject *, QEvent *) override;
+  signals:
+    void changed();
+
+  private:
+    struct Sample {
+        QByteArray data;
+        double gain;
+    };
+    struct Voice {
+        int key = -1;
+        double pos = 0, step = 0, gain = 0;
+        unsigned id = 0;
+        bool damping = false;
+    };
+    std::array<Sample, 30> samples;
+    std::array<Voice, 64> voices;
+    std::array<std::atomic<unsigned>, 88> gates{};
+    std::array<unsigned, 88> seen{};
+    std::atomic<float> volume{0.8f};
+    std::atomic<int> bpm{0};
+    std::atomic<bool> held{false};
+    int tick = 0, beat = 0, first = 48;
+    unsigned serial = 0;
+    QHash<int, int> down;
+    bool latched = false, space = false, unavailable = false;
+    QSaveFile file;
+    QString path;
+    bool writeError = false;
+    QTimer flush;
+    std::array<qint16, 48000 * 4> ring;
+    std::atomic<unsigned> head{0}, tail{0};
+    unsigned take = 0;
+    std::atomic<unsigned> capturing{0};
+    std::atomic<bool> overflow{false};
+    void drain();
+    void finish();
+    std::unique_ptr<QAudioSink> sink;
+};

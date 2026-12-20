@@ -1,0 +1,18 @@
+{
+  "Volume": "Volume",
+  "■  Stop": "■  Stop",
+  "●  Record": "●  Record",
+  "Sustain": "Sustain",
+  "Metronome": "Metronome",
+  "Audio unavailable. Check the output device and restart Piano.": "Audio unavailable. Check the output device and restart Piano.",
+  "Recording error. Check free disk space.": "Recording error. Check free disk space.",
+  "Recording…": "Recording…",
+  "Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave": "Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave",
+  "Keyboard shortcuts": "Keyboard shortcuts",
+  "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   lower octave",
+  "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave",
+  "Space   —   hold sustain     ·     ← →   —   shift octave": "Space   —   hold sustain     ·     ← →   —   shift octave",
+  "F2   —   metronome     ·     F4   —   record WAV": "F2   —   metronome     ·     F4   —   record WAV",
+  "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc   —   release notes     ·     Ctrl+Q   —   quit",
+  "Close": "Close"
+}

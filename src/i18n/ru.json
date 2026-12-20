@@ -1,0 +1,18 @@
+{
+  "Volume": "Громкость",
+  "■  Stop": "■  Стоп",
+  "●  Record": "●  Запись",
+  "Sustain": "Педаль",
+  "Metronome": "Метроном",
+  "Audio unavailable. Check the output device and restart Piano.": "Нет звука. Проверьте устройство вывода и перезапустите Piano.",
+  "Recording error. Check free disk space.": "Ошибка записи. Проверьте свободное место.",
+  "Recording…": "Идёт запись…",
+  "Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave": "Z – M  /  Q – I     ·     Пробел — педаль     ·     ←  →  октава",
+  "Keyboard shortcuts": "Управление",
+  "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   нижняя октава",
+  "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   верхняя октава",
+  "Space   —   hold sustain     ·     ← →   —   shift octave": "Пробел — удерживать педаль     ·     ← → — сменить октаву",
+  "F2   —   metronome     ·     F4   —   record WAV": "F2 — метроном     ·     F4 — запись WAV",
+  "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — отпустить клавиши     ·     Ctrl+Q — выход",
+  "Close": "Закрыть"
+}

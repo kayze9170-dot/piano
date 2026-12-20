@@ -1,0 +1,18 @@
+{
+  "Volume": "Lydstyrke",
+  "■  Stop": "■  Stop",
+  "●  Record": "●  Optag",
+  "Sustain": "Pedal",
+  "Metronome": "Metronom",
+  "Audio unavailable. Check the output device and restart Piano.": "Ingen lyd. Tjek lydudgangen og genstart Piano.",
+  "Recording error. Check free disk space.": "Optagefejl. Tjek ledig diskplads.",
+  "Recording…": "Optager…",
+  "Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave": "Z – M  /  Q – I     ·     Mellemrum — pedal     ·     ←  →  oktav",
+  "Keyboard shortcuts": "Genveje",
+  "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   nederste oktav",
+  "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   øverste oktav",
+  "Space   —   hold sustain     ·     ← →   —   shift octave": "Mellemrum — hold pedalen     ·     ← → — skift oktav",
+  "F2   —   metronome     ·     F4   —   record WAV": "F2 — metronom     ·     F4 — optag WAV",
+  "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — slip tangenterne     ·     Ctrl+Q — afslut",
+  "Close": "Luk"
+}
