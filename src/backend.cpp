@@ -33,7 +33,7 @@ Backend::~Backend() {
 void Backend::startAudio() {
     QAudioFormat fmt;
     fmt.setSampleRate(48000);
-    fmt.setChannelCount(1);
+    fmt.setChannelConfig(QAudioFormat::ChannelConfigStereo);
     fmt.setSampleFormat(QAudioFormat::Float);
     sink = std::make_unique<QAudioSink>(fmt);
     sink->setBufferFrameCount(256);
@@ -43,8 +43,19 @@ void Backend::startAudio() {
             emit changed();
         }
     });
-    sink->start([this](QSpan<float> block) { render(block); });
+    sink->start([this](QSpan<float> block) { renderStereo(block); });
     unavailable = sink->error() != QtAudio::NoError;
+}
+
+void Backend::renderStereo(QSpan<float> out) {
+    // Expand backwards in place so the audio callback needs no extra buffer.
+    const qsizetype frames = out.size() / 2;
+    render(out.first(frames));
+    for (qsizetype i = frames; i > 0; --i) {
+        const float sample = out[i - 1];
+        out[2 * i - 2] = sample;
+        out[2 * i - 1] = sample;
+    }
 }
 
 // Each attack has a distinct id so rapid repeats can overlap the previous release.

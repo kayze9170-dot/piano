@@ -21,6 +21,7 @@ class Backend : public QObject {
     ~Backend() override;
     void startAudio();
     void render(QSpan<float> out);
+    void renderStereo(QSpan<float> out);
     QStringList notes() const;
     bool pedal() const { return latched || space; }
     int base() const { return first; }

@@ -195,6 +195,16 @@ private slots:
         QVERIFY(b.notes().isEmpty());
     }
 
+    void stereoOutput() {
+        Backend piano;
+        piano.press(1, 60);
+        std::array<float, 8192> out{};
+        piano.renderStereo(out);
+        QVERIFY(*std::max_element(out.begin(), out.end()) > 0.001f);
+        for (size_t i = 0; i < out.size(); i += 2)
+            QCOMPARE(out[i], out[i + 1]);
+    }
+
     void liveAudio() {
         if (!qEnvironmentVariableIsSet("PIANO_TEST_SOUND")) return;
         QTemporaryDir temp;
