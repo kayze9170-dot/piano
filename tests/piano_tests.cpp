@@ -549,6 +549,14 @@ private slots:
         QTRY_VERIFY(lesson->property("beat").toDouble() > 0.1);
         auto active = lesson->property("targets").value<QJSValue>();
         QCOMPARE(active.property("length").toInt(), 2);
+        auto *whiteHint = item(board, "keyHint60");
+        auto *blackHint = item(board, "keyHint61");
+        QVERIFY(whiteHint && whiteHint->isVisible());
+        QVERIFY(blackHint && blackHint->isVisible());
+        QCOMPARE(whiteHint->property("text").toString(), QString("Q"));
+        QCOMPARE(blackHint->property("text").toString(), QString("2"));
+        if (qEnvironmentVariableIsSet("PIANO_LESSON_SCREEN"))
+            window->grabWindow().save(qEnvironmentVariable("PIANO_LESSON_SCREEN"));
         QTest::keyClick(window, Qt::Key_F3);
         QTRY_VERIFY(library->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Up);

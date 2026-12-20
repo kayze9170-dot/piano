@@ -209,13 +209,13 @@ ApplicationWindow {
                             GradientStop { position: 1; color: keycap.playing ? "#aaf0d7" : keycap.dark ? "#34383d" : "#fffffc" }
                         }
                         Column {
-                            visible: !lesson.visible && !library.visible
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: board.height<170 ? 4 : keycap.dark ? 10 : Math.min(36,board.height*0.06)
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 4
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                objectName: "keyHint" + keycap.midi
                                 text: win.letters.charAt(keycap.midi-backend.base)
                                 color: keycap.dark && !keycap.playing ? "#eeeeee" : "#192024"
                                 font.bold: true
