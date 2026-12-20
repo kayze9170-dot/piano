@@ -16,5 +16,19 @@
   "Close": "Закрыть",
   "MP4 failed. Check FFmpeg. Audio: %1": "Ошибка MP4. Проверьте FFmpeg. Звук: %1",
   "Saving MP4…": "Сохранение MP4…",
-  "F5   —   record video with sound (MP4)": "F5 — запись видео со звуком (MP4)"
+  "F5   —   record video with sound (MP4)": "F5 — запись видео со звуком (MP4)",
+  "Learn": "Уроки",
+  "Free play": "Свободная игра",
+  "Restart": "Заново",
+  "Get ready": "Приготовься",
+  "Play now": "Нажми",
+  "Try again": "Попробуй ещё",
+  "Enter to play again": "Enter — сыграть ещё раз",
+  "F3   —   lessons     ·     Enter   —   restart": "F3 — уроки     ·     Enter — заново",
+  "C major": "До мажор",
+  "Ode to Joy": "Ода к радости",
+  "Twinkle, Twinkle": "Мерцай, звёздочка",
+  "Black keys": "Чёрные клавиши",
+  "My recording": "Моя запись",
+  "Complete!  %1 notes  ·  %2 mistakes": "Готово!  Нот — %1  ·  Ошибок — %2"
 }

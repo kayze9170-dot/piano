@@ -26,12 +26,18 @@ ApplicationWindow {
     onTickingChanged: backend.tempo(ticking ? bpm : 0)
     onBpmChanged: if (ticking) backend.tempo(bpm)
     onActiveChanged: if (!active) backend.panic()
-    Shortcut { sequence: "Left"; onActivated: backend.shift(-1) }
-    Shortcut { sequence: "Right"; onActivated: backend.shift(1) }
+    function toggleLesson() {
+        if (lesson.visible) lesson.exitLesson()
+        else lesson.start(backend.lastTake.length ? 4 : 0)
+    }
+    Shortcut { sequence: "F3"; onActivated: win.toggleLesson() }
+    Shortcut { sequence: "Return"; enabled: lesson.visible && !help.visible; onActivated: lesson.start(lesson.selection) }
+    Shortcut { sequence: "Left"; enabled: !lesson.visible; onActivated: backend.shift(-1) }
+    Shortcut { sequence: "Right"; enabled: !lesson.visible; onActivated: backend.shift(1) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Shortcut { sequence: "F1"; onActivated: help.open() }
     Shortcut { sequence: "?"; onActivated: help.open() }
-    Shortcut { sequence: "Escape"; onActivated: backend.panic() }
+    Shortcut { sequence: "Escape"; enabled: !help.visible; onActivated: { if (lesson.visible) lesson.exitLesson(); else backend.panic() } }
     Shortcut { sequence: "F2"; onActivated: win.ticking = !win.ticking }
     onClosing: {
         if (backend.filming) backend.video()
@@ -75,12 +81,19 @@ ApplicationWindow {
             LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
             LayoutMirroring.childrenInherit: true
             spacing: win.narrow ? 6 : 12
-            Image { source: "qrc:/piano.svg"; sourceSize: Qt.size(42,42) }
+            Image { visible: win.width >= 580; source: "qrc:/piano.svg"; sourceSize: Qt.size(42,42) }
             Column {
+                visible: win.width >= 545
                 Label { text: "Piano"; font.pixelSize: 23; font.bold: true }
                 Label { text: "YAMAHA  C5"; font.letterSpacing: 2; font.pixelSize: 10; color: win.mint }
             }
             Item { Layout.fillWidth: true }
+            Pad {
+                objectName: "lessonButton"
+                label: lesson.visible ? qsTr("Free play") : qsTr("Learn")
+                lit: lesson.visible
+                onHit: win.toggleLesson()
+            }
             Label { visible: !win.narrow; text: qsTr("Volume"); opacity: 0.78 }
             Slider {
                 Layout.preferredWidth: Math.min(win.width*0.16,200)
@@ -111,27 +124,55 @@ ApplicationWindow {
             LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
             LayoutMirroring.childrenInherit: true
             spacing: 5
-            Pad { label: "−"; enabled: backend.base>24; onHit: backend.shift(-1) }
-            Label { text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: win.narrow ? 63 : 85; font.bold: true }
-            Pad { label: "+"; enabled: backend.base<84; onHit: backend.shift(1) }
-            Item { Layout.fillWidth: true }
-            Pad { label: qsTr("Sustain"); lit: backend.pedal; onHit: backend.sustain(!backend.pedal,false) }
-            Item { Layout.fillWidth: true }
-            Pad { label: qsTr("Metronome"); lit: win.ticking; onHit: win.ticking = !win.ticking }
-            Pad { label: "−"; enabled: win.bpm>30; onHit: win.bpm-- }
+            Pad { visible: lesson.visible; label: "‹"; onHit: lesson.start((lesson.selection+lesson.count-1)%lesson.count) }
+            Label {
+                visible: lesson.visible
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: lesson.titles[lesson.selection]
+                elide: Text.ElideRight
+                font.bold: true
+                font.pixelSize: win.narrow ? 13 : 16
+            }
+            Pad { visible: lesson.visible; label: "›"; onHit: lesson.start((lesson.selection+1)%lesson.count) }
+            Pad { visible: lesson.visible; label: qsTr("Restart"); onHit: lesson.start(lesson.selection) }
+            Pad { visible: !lesson.visible; label: "−"; enabled: backend.base>24; onHit: backend.shift(-1) }
+            Label { visible: !lesson.visible; text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: win.narrow ? 63 : 85; font.bold: true }
+            Pad { visible: !lesson.visible; label: "+"; enabled: backend.base<84; onHit: backend.shift(1) }
+            Item { visible: !lesson.visible; Layout.fillWidth: true }
+            Pad { visible: !lesson.visible; label: qsTr("Sustain"); lit: backend.pedal; onHit: backend.sustain(!backend.pedal,false) }
+            Item { visible: !lesson.visible; Layout.fillWidth: true }
+            Pad { visible: !lesson.visible; label: qsTr("Metronome"); lit: win.ticking; onHit: win.ticking = !win.ticking }
+            Pad { label: "−"; enabled: win.bpm>30; onHit: win.bpm = Math.max(30,win.bpm-(lesson.visible?5:1)) }
             Label { text: win.bpm+" BPM"; Layout.preferredWidth: win.narrow ? 66 : 78; horizontalAlignment: Text.AlignHCenter; font.bold: true }
-            Pad { label: "+"; enabled: win.bpm<240; onHit: win.bpm++ }
+            Pad { label: "+"; enabled: win.bpm<240; onHit: win.bpm = Math.min(240,win.bpm+(lesson.visible?5:1)) }
+        }
+        Practice {
+            id: lesson
+            visible: false
+            letters: win.letters
+            keyRow: pianoKeys
+            bpm: win.bpm
+            suspended: help.visible || (!win.active && Qt.platform.pluginName !== "offscreen")
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.preferredHeight: 240
+            Layout.minimumHeight: 72
+            Layout.bottomMargin: -13
         }
         Rectangle {
             id: board
             objectName: "board"
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: 205
+            Layout.minimumHeight: 112
             LayoutMirroring.enabled: false
             color: "#121517"
             readonly property bool low: backend.base===24
             readonly property real unit: width/(low ? 17 : 15)
             Repeater {
+                id: pianoKeys
                 model: board.low ? 28 : 25
                 delegate: Rectangle {
                     id: keycap
@@ -147,6 +188,15 @@ ApplicationWindow {
                     radius: 4
                     color: dark ? "#07090c" : "#aaa9a5"
                     Rectangle {
+                        z: 3
+                        anchors.fill: parent
+                        radius: 4
+                        visible: lesson.waiting && (lesson.target === keycap.midi || lesson.wrong === keycap.midi)
+                        color: Qt.alpha(border.color,0.25)
+                        border.width: 3
+                        border.color: lesson.target === keycap.midi ? "#ffb841" : "#ff5866"
+                    }
+                    Rectangle {
                         anchors.fill: parent
                         anchors.bottomMargin: keycap.playing ? 2 : keycap.dark ? 9 : 6
                         anchors.margins: 1
@@ -158,7 +208,7 @@ ApplicationWindow {
                         }
                         Column {
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: keycap.dark ? 10 : Math.min(36,board.height*0.06)
+                            anchors.bottomMargin: board.height<170 ? 4 : keycap.dark ? 10 : Math.min(36,board.height*0.06)
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 4
                             Text {
@@ -170,7 +220,7 @@ ApplicationWindow {
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: !keycap.dark
+                                visible: !keycap.dark && board.height>=145
                                 text: win.pitch(keycap.midi)
                                 color: "#50575d"
                                 font.pixelSize: 12
@@ -207,6 +257,10 @@ ApplicationWindow {
                 : backend.failed ? qsTr("Recording error. Check free disk space.")
                 : backend.videoError ? qsTr("MP4 failed. Check FFmpeg. Audio: %1").arg(backend.saved)
                 : backend.exporting ? qsTr("Saving MP4…")
+                : lesson.visible && lesson.done ? qsTr("Enter to play again")
+                : lesson.visible ? (lesson.step+1) + " / " + lesson.sequence.length + "    ·    "
+                    + (lesson.wrong >= 0 ? qsTr("Try again") : lesson.waiting ? qsTr("Play now") : qsTr("Get ready"))
+                    + "    " + win.pitch(lesson.target) + "   " + win.letters.charAt(lesson.target-backend.base)
                 : backend.notes.length ? backend.notes.map(n=>win.pitch(Number(n))).join("    ·    ")
                 : backend.recording ? qsTr("Recording…") : backend.saved || qsTr("Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave")
         }
@@ -226,6 +280,7 @@ ApplicationWindow {
             Label { text: qsTr("Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave") }
             Label { text: qsTr("Space   —   hold sustain     ·     ← →   —   shift octave") }
             Label { text: qsTr("F2   —   metronome     ·     F4   —   record WAV") }
+            Label { text: qsTr("F3   —   lessons     ·     Enter   —   restart") }
             Label { text: qsTr("F5   —   record video with sound (MP4)") }
             Label { text: qsTr("Esc   —   release notes     ·     Ctrl+Q   —   quit") }
             Label { text: "Salamander Grand Piano  ·  Alexander Holm  ·  CC BY 3.0"; opacity: 0.65; font.pixelSize: 12 }

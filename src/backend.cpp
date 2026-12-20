@@ -145,6 +145,8 @@ void Backend::press(int source, int note) {
     release(source);
     down[source] = note;
     gates[note - 21] = ++serial;
+    if (recording()) takeNotes.append(note);
+    emit notePlayed(note);
     emit changed();
 }
 void Backend::release(int source) {
@@ -231,6 +233,7 @@ void Backend::begin(bool asVideo) {
     videoMode = asVideo;
     encodeError = false;
     timeline.clear();
+    takeNotes.clear();
     QString dir = QStandardPaths::writableLocation(asVideo ? QStandardPaths::MoviesLocation
                                                            : QStandardPaths::MusicLocation) +
                   "/Piano";
@@ -285,6 +288,10 @@ void Backend::finish() {
     stream << bytes;
     if (!file.commit())
         writeError = true;
+    if (!writeError && !takeNotes.isEmpty()) {
+        previousNotes = std::move(takeNotes);
+        emit takeChanged();
+    }
     if (videoMode && !writeError) {
         movie = path.chopped(4) + ".mp4";
         busy = true;

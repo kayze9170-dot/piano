@@ -252,6 +252,7 @@ private slots:
         QVERIFY(piano.exporting());
         QTRY_VERIFY_WITH_TIMEOUT(!piano.exporting(), 20000);
         QVERIFY(!piano.videoError());
+        QCOMPARE(piano.lastTake(), QList<int>({60,64,67,70}));
         QVERIFY(!QFileInfo::exists(wav));
         QVERIFY(piano.saved().endsWith(".mp4"));
         QCOMPARE(piano.saved(), wav.chopped(4) + ".mp4");
@@ -525,6 +526,62 @@ private slots:
         QCOMPARE(backend.notes(),QStringList({"61"}));
         QTest::mouseRelease(window,Qt::LeftButton,{},pos);
         QVERIFY(backend.notes().isEmpty());
+
+        auto *lesson = item(window->contentItem(), "practice");
+        QVERIFY(lesson);
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(lesson->isVisible());
+        QCOMPARE(backend.base(), 48);
+        QCOMPARE(lesson->property("target").toInt(), 60);
+        QVERIFY(lesson->property("distance").toDouble() > 0.8);
+        QTest::keyClick(window, Qt::Key_Q);
+        QCOMPARE(lesson->property("step").toInt(), 0);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QTest::keyClick(window, Qt::Key_W);
+        QCOMPARE(lesson->property("errors").toInt(), 1);
+        QCOMPARE(lesson->property("step").toInt(), 0);
+        QTest::keyClick(window, Qt::Key_Q);
+        QCOMPARE(lesson->property("step").toInt(), 1);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QPoint d4 = board->mapToScene(QPointF(board->width()*8.5/15,board->height()*0.8)).toPoint();
+        QTest::mouseClick(window,Qt::LeftButton,{},d4);
+        QCOMPARE(lesson->property("step").toInt(), 2);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(lesson->property("step").toInt(), 0);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!lesson->isVisible());
+        QCOMPARE(backend.base(), 60);
+
+        // A recorded phrase can be replayed one attack at a time, including repeated notes.
+        const auto oldHome = qgetenv("HOME");
+        qputenv("HOME", dir.path().toUtf8());
+        backend.record();
+        qputenv("HOME", oldHome);
+        QVERIFY(backend.recording());
+        std::array<float, 1024> samples{};
+        for (int note : {61,61,96}) {
+            backend.press(9,note);
+            backend.render(samples);
+            backend.release(9);
+        }
+        backend.record();
+        QCOMPARE(backend.lastTake(), QList<int>({61,61,96}));
+        window->setProperty("bpm", 240);
+        QTest::keyClick(window, Qt::Key_F3);
+        QCOMPARE(lesson->property("selection").toInt(), 4);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QTest::keyPress(window, Qt::Key_2);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QCOMPARE(lesson->property("step").toInt(), 1);
+        QTest::keyRelease(window, Qt::Key_2);
+        QTest::keyClick(window, Qt::Key_2);
+        QTRY_COMPARE(backend.base(), 84);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QTest::keyClick(window, Qt::Key_Q);
+        QTRY_VERIFY(lesson->property("done").toBool());
+        QCOMPARE(lesson->property("errors").toInt(), 0);
+        QTest::keyClick(window, Qt::Key_F3);
+        QCOMPARE(backend.base(), 60);
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');
