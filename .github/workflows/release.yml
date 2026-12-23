@@ -79,7 +79,7 @@ jobs:
           if ($version -notmatch '^6\.\d+\.\d+$') { throw "Unexpected Qt version: $version" }
           "qt-version=$version" >> $env:GITHUB_OUTPUT
           "root=$old" >> $env:GITHUB_OUTPUT
-      # Avoid the runner's newest Python (3.15), which failed in aqt's installer.
+      # Pin the Python version used by the installer.
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -87,6 +87,8 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           setup-python: 'false'
+          # PyPI's aqt 3.3.0 predates the Windows Qt 6.11+ repository layout.
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7'
           version: ${{ steps.previous.outputs.qt-version }}
           host: windows
           target: desktop
