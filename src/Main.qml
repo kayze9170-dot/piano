@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 ApplicationWindow {
     id: win
@@ -23,8 +24,9 @@ ApplicationWindow {
     property bool ticking: false
     property int bpm: 96
     function pitch(n: int): string { return names[n%12] + (Math.floor(n/12)-1) }
-    onTickingChanged: backend.tempo(ticking ? bpm : 0)
-    onBpmChanged: if (ticking) backend.tempo(bpm)
+    readonly property int metronomeBpm: ticking && !(lesson.visible && lesson.guided) ? bpm : 0
+    readonly property bool wideLesson: lesson.visible && lesson.displayEnd > lesson.displayBase+24
+    onMetronomeBpmChanged: backend.tempo(metronomeBpm)
     onActiveChanged: if (!active) backend.panic()
     function toggleLesson() {
         if (lesson.visible) lesson.exitLesson()
@@ -32,8 +34,8 @@ ApplicationWindow {
     }
     Shortcut { sequence: "F3"; onActivated: library.visible ? library.close() : library.open() }
     Shortcut { sequence: "Return"; enabled: lesson.visible && !help.visible && !library.visible; onActivated: lesson.start(lesson.selection) }
-    Shortcut { sequence: "Left"; enabled: !lesson.visible; onActivated: backend.shift(-1) }
-    Shortcut { sequence: "Right"; enabled: !lesson.visible; onActivated: backend.shift(1) }
+    Shortcut { sequence: "Left"; enabled: !library.visible && (!lesson.visible || (wideLesson && backend.base > lesson.displayBase)); onActivated: backend.shift(-1) }
+    Shortcut { sequence: "Right"; enabled: !library.visible && (!lesson.visible || (wideLesson && backend.base+24 < lesson.displayEnd)); onActivated: backend.shift(1) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Shortcut { sequence: "F1"; onActivated: help.open() }
     Shortcut { sequence: "?"; onActivated: help.open() }
@@ -133,12 +135,30 @@ ApplicationWindow {
                 visible: lesson.visible
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: lesson.titles[lesson.selection]
+                textFormat: Text.PlainText
+                text: lesson.titleFor(lesson.selection)
                 elide: Text.ElideRight
                 font.bold: true
                 font.pixelSize: win.narrow ? 13 : 16
             }
-            Pad { visible: lesson.visible; label: qsTr("Restart"); onHit: lesson.start(lesson.selection) }
+            Pad {
+                visible: lesson.visible
+                objectName: "listenButton"
+                label: lesson.listening && !lesson.done ? qsTr("Practice") : qsTr("Listen")
+                lit: lesson.listening && !lesson.done
+                onHit: lesson.start(lesson.selection, !lesson.listening || lesson.done)
+            }
+            Pad { visible: lesson.visible && !win.narrow && !lesson.listening; label: qsTr("Restart"); onHit: lesson.start(lesson.selection) }
+            Pad {
+                visible: lesson.visible && !lesson.listening
+                objectName: "waitButton"
+                label: qsTr("Wait mode")
+                lit: lesson.waitMode
+                onHit: {
+                    lesson.waitMode = !lesson.waitMode
+                    lesson.start(lesson.selection)
+                }
+            }
             Pad { visible: !lesson.visible; label: "−"; enabled: backend.base>24; onHit: backend.shift(-1) }
             Label { visible: !lesson.visible; text: win.pitch(backend.base)+" – "+win.pitch(backend.base+24); horizontalAlignment: Text.AlignHCenter; Layout.preferredWidth: win.narrow ? 63 : 85; font.bold: true }
             Pad { visible: !lesson.visible; label: "+"; enabled: backend.base<84; onHit: backend.shift(1) }
@@ -146,14 +166,16 @@ ApplicationWindow {
             Pad { visible: !lesson.visible; label: qsTr("Sustain"); lit: backend.pedal; onHit: backend.sustain(!backend.pedal,false) }
             Item { visible: !lesson.visible; Layout.fillWidth: true }
             Pad { visible: !lesson.visible; label: qsTr("Metronome"); lit: win.ticking; onHit: win.ticking = !win.ticking }
-            Pad { label: "−"; enabled: win.bpm>30; onHit: win.bpm = Math.max(30,win.bpm-(lesson.visible?5:1)) }
-            Label { text: win.bpm+" BPM"; Layout.preferredWidth: win.narrow ? 66 : 78; horizontalAlignment: Text.AlignHCenter; font.bold: true }
-            Pad { label: "+"; enabled: win.bpm<240; onHit: win.bpm = Math.min(240,win.bpm+(lesson.visible?5:1)) }
+            Pad { label: "−"; visible: !lesson.visible || !lesson.guided; enabled: win.bpm>30; onHit: win.bpm = Math.max(30,win.bpm-(lesson.visible?5:1)) }
+            Label { visible: !lesson.visible || !lesson.guided; text: win.bpm+" BPM"; Layout.preferredWidth: win.narrow ? 66 : 78; horizontalAlignment: Text.AlignHCenter; font.bold: true }
+            Pad { label: "+"; visible: !lesson.visible || !lesson.guided; enabled: win.bpm<240; onHit: win.bpm = Math.min(240,win.bpm+(lesson.visible?5:1)) }
         }
         Practice {
             id: lesson
             visible: false
             keyRow: pianoKeys
+            firstKey: board.firstKey
+            whiteKeys: board.whiteKeys
             bpm: win.bpm
             suspended: library.visible || help.visible || (!win.active && Qt.platform.pluginName !== "offscreen")
             Layout.fillWidth: true
@@ -171,18 +193,23 @@ ApplicationWindow {
             Layout.minimumHeight: 112
             LayoutMirroring.enabled: false
             color: "#121517"
-            readonly property bool low: backend.base===24
-            readonly property real unit: width/(low ? 17 : 15)
+            readonly property int displayBase: lesson.visible ? lesson.displayBase : backend.base
+            readonly property int lastKey: lesson.visible ? lesson.displayEnd : backend.base+24
+            readonly property bool low: displayBase === 24
+            readonly property int firstKey: low ? 21 : displayBase
+            readonly property int whiteKeys: Math.max(1,(lastKey-displayBase)/12*7+1+(low ? 2 : 0))
+            readonly property real unit: width/whiteKeys
             Repeater {
                 id: pianoKeys
-                model: board.low ? 28 : 25
+                model: Math.max(0,board.lastKey-board.firstKey+1)
                 delegate: Rectangle {
                     id: keycap
                     required property int index
-                    readonly property int midi: backend.base+index-(board.low ? 3 : 0)
+                    readonly property int midi: board.firstKey+index
+                    readonly property string hint: win.letters.charAt(midi-backend.base) || win.pitch(midi)
                     readonly property bool dark: win.names[midi%12].length>1
                     readonly property bool playing: backend.notes.includes(String(midi))
-                    readonly property int slot: Math.floor(midi/12)*7 + [0,1,1,2,2,3,4,4,5,5,6,6][midi%12] - backend.base/12*7 + (board.low ? 2 : 0)
+                    readonly property int slot: Math.floor(midi/12)*7 + [0,1,1,2,2,3,4,4,5,5,6,6][midi%12] - board.displayBase/12*7 + (board.low ? 2 : 0)
                     x: (slot-(dark ? 0.31 : 0))*board.unit+1
                     width: board.unit*(dark ? 0.62 : 1)-2
                     height: board.height*(dark ? 0.60 : 1)
@@ -196,7 +223,7 @@ ApplicationWindow {
                         visible: lesson.visible && lesson.targets.includes(keycap.midi)
                         color: Qt.alpha(border.color,0.25)
                         border.width: 3
-                        border.color: keycap.playing ? "#27be88" : "#ffb841"
+                        border.color: lesson.matched.includes(keycap.midi) ? "#27be88" : "#ffb841"
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -219,11 +246,11 @@ ApplicationWindow {
                                 text: win.letters.charAt(keycap.midi-backend.base)
                                 color: keycap.dark && !keycap.playing ? "#eeeeee" : "#192024"
                                 font.bold: true
-                                font.pixelSize: keycap.dark ? 14 : 18
+                                font.pixelSize: Math.max(6,Math.min(keycap.width*0.8,keycap.dark ? 14 : 18))
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: !keycap.dark && board.height>=145
+                                visible: !keycap.dark && board.height>=145 && keycap.width>=22
                                 text: win.pitch(keycap.midi)
                                 color: "#50575d"
                                 font.pixelSize: 12
@@ -253,6 +280,7 @@ ApplicationWindow {
         Label {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
             elide: Text.ElideMiddle
             font.pixelSize: win.narrow ? 12 : 14
             color: backend.audioError || backend.failed || backend.videoError ? "#e46565" : backend.notes.length ? win.mint : theme.foreground
@@ -260,11 +288,22 @@ ApplicationWindow {
                 : backend.failed ? qsTr("Recording error. Check free disk space.")
                 : backend.videoError ? qsTr("MP4 failed. Check FFmpeg. Audio: %1").arg(backend.saved)
                 : backend.exporting ? qsTr("Saving MP4…")
+                : lesson.visible && lesson.listening ? lesson.titleFor(lesson.selection) + "    ·    " + qsTr("Enter to practice")
                 : lesson.visible && lesson.done ? qsTr("Enter to play again")
-                : lesson.visible ? qsTr("Hold until the bar ends") + "    ·    " + lesson.passed + " / " + lesson.sequence.length
+                : lesson.visible ? (lesson.waiting ? qsTr("Press the highlighted keys")
+                    : win.wideLesson ? qsTr("← →  Shift the typing keys")
+                    : lesson.waitMode ? qsTr("Wait mode") : qsTr("Hold until the bar ends"))
+                    + "    ·    " + lesson.passed + " / " + lesson.sequence.length
                 : backend.notes.length ? backend.notes.map(n=>win.pitch(Number(n))).join("    ·    ")
                 : backend.recording ? qsTr("Recording…") : backend.saved || qsTr("Z – M  /  Q – I     ·     Space  —  sustain     ·     ←  →  octave")
         }
+    }
+    FileDialog {
+        id: midiDialog
+        objectName: "midiDialog"
+        title: qsTr("Import MIDI")
+        nameFilters: [qsTr("MIDI files (*.mid *.midi *.MID *.MIDI)")]
+        onAccepted: library.importMidi(selectedFile)
     }
     Popup {
         id: library
@@ -276,20 +315,49 @@ ApplicationWindow {
         height: Math.min(win.height-28,88+list.count*54)
         padding: 15
         background: Rectangle { color: theme.background; border.color: theme.accent; radius: theme.radius }
-        function choose(index: int) {
+        property bool midiError: false
+        readonly property var lessons: lesson.lessonOrder.concat(
+            backend.lastTake.length ? [lesson.recordingId] : [],
+            lesson.midiSongs.map((song, index) => lesson.firstMidiId + index))
+        function importMidi(url) {
+            const song = backend.loadMidi(url)
+            midiError = !song.notes
+            if (midiError) return
+            const path = url.toString()
+            const songs = lesson.midiSongs.slice()
+            let index = songs.findIndex(item => item.path === path)
+            if (index === -1) index = songs.length
+            songs[index] = {path: path, title: song.title, notes: song.notes, bpm: song.bpm}
+            lesson.midiSongs = songs
+            list.currentIndex = lessons.indexOf(lesson.firstMidiId + index)
+            list.positionViewAtIndex(list.currentIndex, ListView.Contain)
+            list.forceActiveFocus()
+        }
+        function choose(index, preview) {
+            if (index < 0 || index >= lessons.length) return
+            const id = lessons[index]
             close()
-            win.bpm = lesson.tempos[index]
-            lesson.start(index)
+            win.bpm = lesson.tempoFor(id)
+            lesson.start(id, preview)
         }
         onOpened: {
-            list.currentIndex = lesson.selection
+            midiError = false
+            list.currentIndex = lessons.indexOf(lesson.selection)
             list.forceActiveFocus()
         }
         contentItem: ColumnLayout {
             spacing: 9
             RowLayout {
                 Label { text: qsTr("Lessons"); font.bold: true; font.pixelSize: 21; Layout.fillWidth: true }
+                Pad { label: qsTr("Import MIDI"); onHit: midiDialog.open() }
                 Pad { label: "×"; onHit: library.close() }
+            }
+            Label {
+                visible: library.midiError
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: theme.foreground
+                text: qsTr("Could not import this MIDI file. Choose a valid MIDI file with playable notes.")
             }
             ListView {
                 id: list
@@ -297,14 +365,16 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                model: backend.lastTake.length ? 8 : 7
+                model: library.lessons
                 keyNavigationWraps: true
                 Keys.onReturnPressed: library.choose(currentIndex)
                 Keys.onEnterPressed: library.choose(currentIndex)
+                Keys.onRightPressed: library.choose(currentIndex, true)
                 ScrollBar.vertical: ScrollBar {}
                 delegate: Rectangle {
                     id: entry
                     required property int index
+                    required property int modelData
                     objectName: "lesson" + index
                     width: ListView.view.width
                     height: 54
@@ -312,16 +382,18 @@ ApplicationWindow {
                     Rectangle { width: 3; height: parent.height-10; y: 5; color: win.mint; visible: entry.ListView.isCurrentItem }
                     Column {
                         x: 15
+                        width: speed.x-x-8
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 3
-                        Label { text: lesson.titles[entry.index]; font.bold: true; font.pixelSize: 15 }
-                        Label { text: lesson.details[entry.index]; opacity: 0.75; font.pixelSize: 12 }
+                        Label { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: lesson.titleFor(entry.modelData); font.bold: true; font.pixelSize: 15 }
+                        Label { width: parent.width; elide: Text.ElideRight; text: lesson.detailFor(entry.modelData); opacity: 0.75; font.pixelSize: 12 }
                     }
                     Label {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 17
+                        id: speed
+                        anchors.right: previewButton.left
+                        anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: lesson.tempos[entry.index] + " BPM    ▸"
+                        text: lesson.tempoFor(entry.modelData) + " BPM"
                         color: win.mint
                         font.pixelSize: 13
                     }
@@ -331,6 +403,14 @@ ApplicationWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: library.choose(entry.index)
+                    }
+                    Pad {
+                        id: previewButton
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: qsTr("Listen")
+                        onHit: library.choose(entry.index, true)
                     }
                 }
             }

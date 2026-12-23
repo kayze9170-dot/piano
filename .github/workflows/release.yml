@@ -1,0 +1,132 @@
+name: Build Piano release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja dbus qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ffmpeg ttf-dejavu
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 4
+          dbus-run-session -- ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Package Linux archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/Piano
+          install -m 755 build/piano dist/Piano/piano
+          install -m 644 LICENSE README.md CHANGELOG.md dist/Piano/
+          tar -C dist -czf dist/Piano-Linux-x86_64.tar.gz Piano
+          mkdir -p dist/check
+          tar -xzf dist/Piano-Linux-x86_64.tar.gz -C dist/check
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+            OMARCHY_LOOK_SCREENSHOT="$PWD/dist/check/smoke.png" OMARCHY_LOOK_KEYS=F3 \
+            timeout 30 dist/check/Piano/piano
+          test -s dist/check/smoke.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Piano-Linux-x86_64
+          path: dist/Piano-Linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      # Reuse the previous release's encoder, fonts and notices. It already
+      # contains the portable dependencies distributed to Windows users.
+      - name: Retrieve original Windows dependencies
+        id: previous
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $deps = Join-Path $env:RUNNER_TEMP 'piano-deps'
+          New-Item -ItemType Directory -Force $deps | Out-Null
+          gh release download v1.0.0 --repo $env:GITHUB_REPOSITORY --pattern Piano-Windows-x64.zip --dir $deps
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot retrieve the first Windows release' }
+          Expand-Archive (Join-Path $deps 'Piano-Windows-x64.zip') (Join-Path $deps 'previous')
+          $old = Join-Path $deps 'previous/Piano'
+          $qt = (Get-Item (Join-Path $old 'Qt6Core.dll')).VersionInfo
+          $version = '{0}.{1}.{2}' -f $qt.FileMajorPart, $qt.FileMinorPart, $qt.FileBuildPart
+          # Use the exact Qt version whose dependency notices accompanied v1.0.0.
+          if ($version -notmatch '^6\.\d+\.\d+$') { throw "Unexpected Qt version: $version" }
+          "qt-version=$version" >> $env:GITHUB_OUTPUT
+          "root=$old" >> $env:GITHUB_OUTPUT
+      - name: Install matching Qt SDK
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ steps.previous.outputs.qt-version }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Prepare and package Windows release
+        shell: pwsh
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.root }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tools = Join-Path $env:RUNNER_TEMP 'encoder'
+          New-Item -ItemType Directory -Force $tools | Out-Null
+          Copy-Item (Join-Path $env:PREVIOUS 'tools/ffmpeg.exe') $tools
+          $probe = Join-Path $env:PREVIOUS 'tools/ffprobe.exe'
+          if (!(Test-Path $probe)) {
+            # Only the test probe is taken from this build, not distributed.
+            $zip = Join-Path $env:RUNNER_TEMP 'ffprobe.zip'
+            Invoke-WebRequest 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip' -OutFile $zip
+            Expand-Archive $zip (Join-Path $env:RUNNER_TEMP 'ffprobe')
+            $probe = (Get-ChildItem (Join-Path $env:RUNNER_TEMP 'ffprobe') -Filter ffprobe.exe -Recurse -File | Select-Object -First 1).FullName
+          }
+          Copy-Item $probe $tools
+          & ./bin/release-windows.ps1 -QtRoot $env:QT_ROOT_DIR -FfmpegDir $tools -FontsDir (Join-Path $env:PREVIOUS 'fonts') -NoticesDir (Join-Path $env:PREVIOUS 'licenses')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Piano-Windows-x64
+          path: build/windows-release/Piano-Windows-x64.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish verified archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          grep -Fq "setApplicationVersion(\"$version\")" src/main.cpp
+          awk -v version="$version" '$0 == "## " version { active=1; next } active && /^## / { exit } active { print }' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+          cd dist
+          sha256sum Piano-Windows-x64.zip Piano-Linux-x86_64.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Piano $version" --notes-file ../release-notes.md Piano-Windows-x64.zip Piano-Linux-x86_64.tar.gz SHA256SUMS

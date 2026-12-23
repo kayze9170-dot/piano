@@ -25,10 +25,12 @@ bool write(const QString &path, const QByteArray &contents) {
     return file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
 }
 
+#ifndef Q_OS_WIN
 int lines(const QString &path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? file.readAll().count('\n') : 0;
 }
+#endif
 
 // The window's item with this objectName. What a Repeater, ListView or Loader
 // makes isn't a QObject child of the window, so findChild never finds it; walk
@@ -43,6 +45,7 @@ QQuickItem *item(QQuickItem *from, const QString &name) {
     return nullptr;
 }
 
+#ifndef Q_OS_WIN
 // A hyprctl that answers with response.json beside it and counts its calls.
 QString fakeHyprctl(const QString &directory) {
     const QString command = directory + "/hyprctl";
@@ -51,6 +54,7 @@ QString fakeHyprctl(const QString &directory) {
     QFile::setPermissions(command, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     return command;
 }
+#endif
 
 QJsonObject readCatalog(const QString &path) {
     QFile file(path);
@@ -209,13 +213,10 @@ private slots:
     void liveAudio() {
         if (!qEnvironmentVariableIsSet("PIANO_TEST_SOUND")) return;
         QTemporaryDir temp;
-        const auto home = qgetenv("HOME");
-        Backend b;
+        Backend b(temp.path());
         b.startAudio();
         QVERIFY(!b.audioError());
-        qputenv("HOME",temp.path().toUtf8());
         b.record();
-        qputenv("HOME",home);
         QVERIFY(b.recording());
         QTest::qWait(350);
         b.record();
@@ -226,11 +227,8 @@ private slots:
     void videoRecording() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        Backend piano;
-        const auto home = qgetenv("HOME");
-        qputenv("HOME", dir.path().toUtf8());
+        Backend piano(dir.path());
         piano.video();
-        qputenv("HOME", home);
         QVERIFY(piano.filming());
         piano.record();
         QVERIFY(piano.filming());
@@ -276,11 +274,9 @@ private slots:
 
     void wavRecording() {
         QTemporaryDir temp;
-        const auto home=qgetenv("HOME");
-        qputenv("HOME",temp.path().toUtf8());
         QString path;
         {
-            Backend b;
+            Backend b(temp.path());
             b.record();
             QVERIFY(b.recording());
             path=b.saved();
@@ -288,7 +284,6 @@ private slots:
             std::array<float,4800> out{};
             b.render(out);
         }
-        qputenv("HOME",home);
         QVERIFY(path.endsWith(".wav"));
         QFile wav(path);
         QVERIFY(wav.open(QIODevice::ReadOnly));
@@ -327,6 +322,9 @@ private slots:
     }
 
     void themeAsksHyprlandAgainOnlyWhenItReloads() {
+#ifdef Q_OS_WIN
+        QSKIP("Hyprland integration is Linux-only");
+#else
         // The fake Hyprland lives outside the theme directory, whose changes
         // the Theme also follows.
         QTemporaryDir dir, hypr;
@@ -353,9 +351,13 @@ private slots:
         hyprland->write("oaded>>\n");
         QTRY_COMPARE(theme.radius(), 10);
         QCOMPARE(lines(hypr.filePath("calls")), 3);
+#endif
     }
 
     void themeReachesHyprlandOnceItListens() {
+#ifdef Q_OS_WIN
+        QSKIP("Hyprland integration is Linux-only");
+#else
         QTemporaryDir dir, hypr;
         const QString command = fakeHyprctl(hypr.path());
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":4}"));
@@ -367,12 +369,17 @@ private slots:
         QVERIFY(events.listen(hypr.filePath("events.sock")));
         QTRY_VERIFY_WITH_TIMEOUT(events.hasPendingConnections(), 5000);
         QTRY_COMPARE(theme.radius(), 8);
+#endif
     }
 
     void translatorFallsBackToEnglish() {
         QTemporaryDir dir;
         Translator translator(dir.path() + "/language", dir.path());
+#ifdef Q_OS_WIN
+        QCOMPARE(translator.language(), QLocale::system().name().section('_', 0, 0));
+#else
         QCOMPARE(translator.language(), QString("en"));
+#endif
         QVERIFY(translator.translate("Main", "Save").isNull());
     }
 
@@ -488,10 +495,11 @@ private slots:
     void windowLoadsAndAnswersTheKeyboard() {
         // A temp language and theme, so the test never depends on the desktop's.
         QTemporaryDir dir;
+        QVERIFY(write(dir.filePath("language"), "en\n"));
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend;
+        Backend backend(dir.path());
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -539,8 +547,8 @@ private slots:
         QVERIFY(library && list);
         QTest::keyClick(window, Qt::Key_F3);
         QTRY_VERIFY(library->property("opened").toBool());
-        QCOMPARE(list->property("count").toInt(), 7);
-        QTest::keyClick(window, Qt::Key_Down);
+        QCOMPARE(list->property("count").toInt(), 16);
+        list->setProperty("currentIndex", 9);
         QTest::keyClick(window, Qt::Key_Down);
         QTest::keyClick(window, Qt::Key_Return);
         QTRY_VERIFY(!library->property("visible").toBool());
@@ -555,6 +563,9 @@ private slots:
         QVERIFY(blackHint && blackHint->isVisible());
         QCOMPARE(whiteHint->property("text").toString(), QString("Q"));
         QCOMPARE(blackHint->property("text").toString(), QString("2"));
+        auto *barHint = item(lesson, "barHint52");
+        QVERIFY(barHint && barHint->isVisible());
+        QCOMPARE(barHint->property("text").toString(), QString("C"));
         if (qEnvironmentVariableIsSet("PIANO_LESSON_SCREEN"))
             window->grabWindow().save(qEnvironmentVariable("PIANO_LESSON_SCREEN"));
         QTest::keyClick(window, Qt::Key_F3);
@@ -576,14 +587,11 @@ private slots:
         QTRY_VERIFY(!lesson->isVisible());
         QCOMPARE(backend.base(), 60);
 
-        const auto oldHome = qgetenv("HOME");
-        qputenv("HOME", dir.path().toUtf8());
         backend.record();
-        qputenv("HOME", oldHome);
         QVERIFY(backend.recording());
         std::array<float, 24000> samples{};
         backend.press(1,60);
-        backend.press(2,64);
+        backend.press(2,76);
         backend.render(samples);
         backend.release(1);
         backend.render(samples);
@@ -596,19 +604,153 @@ private slots:
         QCOMPARE(take[1].toMap()["length"].toDouble(),1.0);
         QTest::keyClick(window, Qt::Key_F3);
         QTRY_VERIFY(library->property("opened").toBool());
-        QCOMPARE(list->property("count").toInt(),8);
-        list->setProperty("currentIndex",7);
+        QCOMPARE(list->property("count").toInt(),17);
+        list->setProperty("currentIndex",16);
         QTest::keyClick(window, Qt::Key_Return);
         QTRY_COMPARE(lesson->property("selection").toInt(),7);
         window->setProperty("bpm",240);
         QTRY_VERIFY(!library->property("visible").toBool());
-        QTest::keyPress(window,Qt::Key_Q);
+        QCOMPARE(backend.base(), 60);
+        QVERIFY(item(board, "keyHint60"));
+        QVERIFY(item(board, "keyHint76"));
+        QTRY_VERIFY(lesson->property("beat").toDouble() >= -0.12);
+        QTest::keyPress(window,Qt::Key_Z);
         QTRY_VERIFY(lesson->property("done").toBool());
         QCOMPARE(lesson->property("passed").toInt(),2);
         QCOMPARE(lesson->property("hits").toInt(),1);
-        QTest::keyRelease(window,Qt::Key_Q);
+        QTest::keyRelease(window,Qt::Key_Z);
+
+        auto *waitButton = item(window->contentItem(), "waitButton");
+        QVERIFY(waitButton);
+        const auto toggleWait = [&] {
+            QTest::mouseClick(window, Qt::LeftButton, {}, waitButton->mapToScene(waitButton->boundingRect().center()).toPoint());
+        };
+        toggleWait();
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QTest::keyClick(window, Qt::Key_X);
+        QVERIFY(lesson->property("waiting").toBool());
+        QTest::keyClick(window, Qt::Key_E);
+        QVERIFY(lesson->property("waiting").toBool());
+        QTest::keyClick(window, Qt::Key_Z);
+        QTRY_VERIFY(lesson->property("done").toBool());
+        QCOMPARE(lesson->property("hits").toInt(), 2);
+
+        // The opening of Ode to Joy repeats E. Holding it cannot play the second E.
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(library->property("opened").toBool());
+        list->setProperty("currentIndex", 3);
+        QTest::keyClick(window, Qt::Key_Return);
+        window->setProperty("bpm", 240);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QTest::keyPress(window, Qt::Key_E);
+        QTRY_COMPARE(lesson->property("passed").toInt(), 1);
+        QTRY_VERIFY(lesson->property("waiting").toBool());
+        QCOMPARE(lesson->property("beat").toDouble(), 1.);
+        QCOMPARE(lesson->property("matched").value<QJSValue>().property("length").toInt(), 0);
+        QTest::keyRelease(window, Qt::Key_E);
+        QTest::keyClick(window, Qt::Key_E);
+        QTRY_COMPARE(lesson->property("hits").toInt(), 2);
+        toggleWait();
+        QVERIFY(!lesson->property("waitMode").toBool());
+        QTRY_VERIFY(lesson->property("beat").toDouble() >= -0.12);
+        QTest::keyPress(window, Qt::Key_E);
+        QTRY_VERIFY(lesson->property("passed").toInt() >= 2);
+        QCOMPARE(lesson->property("hits").toInt(), 1);
+        QTest::keyRelease(window, Qt::Key_E);
         QTest::keyClick(window,Qt::Key_Escape);
         QCOMPARE(backend.base(),60);
+
+        // A take spanning the entire instrument keeps both ends on screen while
+        // the typing keyboard moves independently.
+        backend.record();
+        QVERIFY(backend.recording());
+        backend.press(1, 21);
+        backend.press(2, 108);
+        backend.render(samples);
+        backend.record();
+        backend.panic();
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(library->property("opened").toBool());
+        list->setProperty("currentIndex", list->property("count").toInt() - 1);
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_VERIFY(!library->property("visible").toBool());
+        QCOMPARE(backend.base(), 24);
+        QTest::keyClick(window, Qt::Key_Right);
+        QCOMPARE(backend.base(), 36);
+        QVERIFY(item(board, "keyHint21"));
+        QVERIFY(item(board, "keyHint108"));
+        QTest::keyClick(window, Qt::Key_Escape);
+        QCOMPARE(backend.base(), 60);
+
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(library->property("opened").toBool());
+        list->setProperty("currentIndex", 10);
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_VERIFY(!library->property("visible").toBool());
+        auto *listen = item(window->contentItem(), "listenButton");
+        QVERIFY(listen);
+        QTest::mouseClick(window, Qt::LeftButton, {}, listen->mapToScene(listen->boundingRect().center()).toPoint());
+        QVERIFY(lesson->property("listening").toBool());
+        QCOMPARE(backend.notes(), QStringList({"52","59"}));
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(library->property("opened").toBool());
+        QVERIFY(backend.notes().isEmpty());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!library->property("visible").toBool());
+        QTRY_COMPARE(backend.notes(), QStringList({"52","59"}));
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(library->property("opened").toBool());
+        list->setProperty("currentIndex", 12);
+        QTest::keyClick(window, Qt::Key_Right);
+        QTRY_VERIFY(!library->property("visible").toBool());
+        QCOMPARE(lesson->property("selection").toInt(), 13);
+        QTRY_COMPARE(backend.notes(), QStringList({"64"}));
+        QTest::keyClick(window, Qt::Key_Return);
+        QVERIFY(!lesson->property("listening").toBool());
+        QVERIFY(backend.notes().isEmpty());
+        QCOMPARE(lesson->property("hits").toInt(), 0);
+        QTest::keyClick(window, Qt::Key_Escape);
+
+        // Format 1 with a tempo track, a chord and running-status note-offs.
+        const auto midi = QByteArray::fromHex(
+            "4d546864 00000006 0001 0002 01e0"
+            "4d54726b 00000013 00ff510307a120 8360ff51030f4240 00ff2f00"
+            "4d54726b 00000019 00903c64 004064 83603c00 004000 004364 83604300 00ff2f00");
+        const QUrl midiUrl = QUrl::fromLocalFile(dir.filePath("Tempo change.midi"));
+        const QUrl midUrl = QUrl::fromLocalFile(dir.filePath("Tempo change.mid"));
+        const QUrl brokenUrl = QUrl::fromLocalFile(dir.filePath("Truncated.mid"));
+        QVERIFY(write(midiUrl.toLocalFile(), midi));
+        QVERIFY(write(midUrl.toLocalFile(), midi));
+        QVERIFY(write(brokenUrl.toLocalFile(), midi.chopped(1)));
+        QCOMPARE(backend.loadMidi(midUrl), backend.loadMidi(midiUrl));
+        QVERIFY(backend.loadMidi(brokenUrl).isEmpty());
+        const auto song = backend.loadMidi(midiUrl);
+        QCOMPARE(song.value("bpm").toInt(), 120);
+        const auto imported = song.value("notes").toList();
+        QCOMPARE(imported.size(), 3);
+        QCOMPARE(imported[0].toMap().value("length").toDouble(), 1.);
+        QCOMPARE(imported[2].toMap().value("start").toDouble(), 1.);
+        QCOMPARE(imported[2].toMap().value("length").toDouble(), 2.);
+
+        QTest::keyClick(window, Qt::Key_F3);
+        QTRY_VERIFY(library->property("opened").toBool());
+        auto *midiDialog = window->findChild<QObject *>("midiDialog");
+        QVERIFY(midiDialog);
+        QVERIFY(midiDialog->setProperty("selectedFile", midiUrl));
+        QVERIFY(QMetaObject::invokeMethod(midiDialog, "accepted"));
+        QCOMPARE(list->property("count").toInt(), 18);
+        QCOMPARE(list->property("currentIndex").toInt(), 17);
+        QVERIFY(midiDialog->setProperty("selectedFile", brokenUrl));
+        QVERIFY(QMetaObject::invokeMethod(midiDialog, "accepted"));
+        QVERIFY(library->property("midiError").toBool());
+        QCOMPARE(list->property("count").toInt(), 18);
+        QTest::keyClick(window, Qt::Key_Right);
+        QTRY_VERIFY(!library->property("visible").toBool());
+        QTRY_COMPARE(backend.notes(), QStringList({"60","64"}));
+        QTest::keyClick(window, Qt::Key_Return);
+        QVERIFY(!lesson->property("listening").toBool());
+        QVERIFY(backend.notes().isEmpty());
+        QTest::keyClick(window, Qt::Key_Escape);
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');

@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.2.0
+
+### Learning mode
+
+- Open the lesson library with F3 and follow a continuous piano roll with falling notes, keyboard hints, and chord highlighting.
+- Choose from 16 built-in exercises, adjust the tempo, and listen to a demonstration before practicing.
+- Use continuous practice to train timing and note duration, or Wait mode to pause the roll until the right notes have been played.
+- Practice your latest recording, preserving timing, chords, and the full recorded keyboard range.
+- Import local standard MIDI files (`.mid` or `.midi`, formats 0 and 1 with musical time division). Imported pieces support both practice modes and listening. Percussion and notes outside the piano range are ignored.
+- Imported lessons and the latest recording's practice data are available for the current session only. WAV and MP4 recording files are retained on disk.
+
+### Improvements
+
+- Keyboard hints remain visible during lessons, including when the typing range moves across a wide piece.
+- Repeated notes require a fresh key press, and simultaneous notes can be practiced as chords.
+- Updated English, Russian, Danish, and Arabic interface strings.
+- Guarded key and grid counts against transient invalid ranges while switching lessons.
+
+Piano remains offline and requires no account. Existing WAV and MP4 recordings do not need migration.
+
+## 1.0.0
+
+- Initial portable Windows and Linux release with an offline grand piano, keyboard and mouse input, metronome, sustain, and WAV/MP4 recording.

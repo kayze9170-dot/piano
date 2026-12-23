@@ -6,6 +6,7 @@
 #include <QHash>
 #include <QSaveFile>
 #include <QTimer>
+#include <QUrl>
 #include <array>
 #include <atomic>
 #include <memory>
@@ -24,7 +25,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool failed READ failed NOTIFY changed)
     Q_PROPERTY(bool audioError READ audioError NOTIFY changed)
   public:
-    Backend();
+    explicit Backend(const QString &recordingDirectory = {});
     ~Backend() override;
     void startAudio();
     void render(QSpan<float> out);
@@ -49,10 +50,12 @@ class Backend : public QObject {
     Q_INVOKABLE void tempo(int value) { bpm = value; }
     Q_INVOKABLE void record();
     Q_INVOKABLE void video();
+    Q_INVOKABLE QVariantMap loadMidi(const QUrl &url) const;
     bool eventFilter(QObject *, QEvent *) override;
   signals:
     void changed();
     void takeChanged();
+    void noteAttacked(int note);
 
   private:
     struct Sample {
@@ -88,6 +91,7 @@ class Backend : public QObject {
     void beginNote(int source, int note);
     void endNote(int source);
     QSaveFile file;
+    const QString recordingDirectory;
     QString path;
     bool writeError = false;
     QTimer flush;

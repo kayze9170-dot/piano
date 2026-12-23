@@ -8,7 +8,7 @@
 #include <QtConcurrentRun>
 #include <cmath>
 
-Backend::Backend() {
+Backend::Backend(const QString &recordingDirectory) : recordingDirectory(recordingDirectory) {
     for (int i = 0; i < 30; ++i) {
         int midi = 21 + 3 * i;
         QString name = QStringList{"C", "Ds", "Fs", "A"}[(midi % 12) / 3] + QString::number(midi / 12 - 1);
@@ -159,6 +159,7 @@ void Backend::press(int source, int note) {
     gates[note - 21] = ++serial;
     if (recording()) beginNote(source, note);
     emit changed();
+    emit noteAttacked(note);
 }
 void Backend::release(int source) {
     endNote(source);
@@ -247,9 +248,10 @@ void Backend::begin(bool asVideo) {
     encodeError = false;
     timeline.clear();
     takeNotes.clear();
-    QString dir = QStandardPaths::writableLocation(asVideo ? QStandardPaths::MoviesLocation
-                                                           : QStandardPaths::MusicLocation) +
-                  "/Piano";
+    const QString dir = recordingDirectory.isEmpty()
+        ? QStandardPaths::writableLocation(asVideo ? QStandardPaths::MoviesLocation
+                                                   : QStandardPaths::MusicLocation) + "/Piano"
+        : recordingDirectory;
     path = dir + QDateTime::currentDateTime().toString("/yyyy-MM-dd_HH-mm-ss-zzz") + ".wav";
     file.setFileName(path);
     writeError =
