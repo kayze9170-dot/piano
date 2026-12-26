@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0
+
+### Piano sounds
+
+- Choose from five sounds. The original Yamaha C5 is joined by Felt piano, Bright grand, Electric piano with tremolo, and Bell piano.
+- Press F6 and use the arrow keys to switch sounds while playing. Press Enter to close the list. Notes already ringing keep their original sound.
+- Piano remembers your choice across sessions and uses it for free play, lessons, previews, and WAV and MP4 recordings.
+
+### Sustain
+
+- Press Shift+Space to toggle sustain hands-free. Hold Space for temporary sustain.
+- Switching windows now releases pressed keys and keeps sustain enabled if you turned it on with Shift+Space or the Sustain button.
+
 ## 1.2.0
 
 ### Learning mode
