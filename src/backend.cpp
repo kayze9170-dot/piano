@@ -311,7 +311,7 @@ void Backend::begin(bool asVideo) {
     takeNotes.clear();
     const QString dir = recordingDirectory.isEmpty()
         ? QStandardPaths::writableLocation(asVideo ? QStandardPaths::MoviesLocation
-                                                   : QStandardPaths::MusicLocation) + "/Piano"
+                                                   : QStandardPaths::MusicLocation) + "/Keyfable"
         : recordingDirectory;
     path = dir + QDateTime::currentDateTime().toString("/yyyy-MM-dd_HH-mm-ss-zzz") + ".wav";
     file.setFileName(path);

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.1
+
+### Keyfable
+
+- Piano is now Keyfable. Launch it with `keyfable` on Linux or `Keyfable.exe` on Windows.
+- Your selected instrument carries over. New WAV and MP4 recordings go into the Keyfable folder. Earlier recordings stay in the Piano folder.
+
+### Interface
+
+- The main screen gives Lessons a prominent button and groups the octave and tempo controls. The WAV and MP4 buttons highlight while recording.
+- Lessons show the piece title on its own line and give falling notes more room in compact windows.
+
 ## 1.3.0
 
 ### Piano sounds

@@ -20,8 +20,9 @@ int main(int argc, char *argv[]) {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
 #endif
     QGuiApplication app(argc, argv);
-    app.setApplicationName("piano");
-    app.setApplicationVersion("1.3.0");
+    app.setApplicationName("keyfable");
+    app.setApplicationDisplayName("Keyfable");
+    app.setApplicationVersion("1.4.1");
 #ifdef Q_OS_WIN
     const QString fonts = QCoreApplication::applicationDirPath() + "/fonts/";
     if (QFontDatabase::addApplicationFont(fonts + "LiberationSans-Regular.ttf") >= 0) {
@@ -30,11 +31,11 @@ int main(int argc, char *argv[]) {
     }
 #endif
 
-    // Matches the window to piano.desktop, so the compositor (Wayland app_id)
+    // Matches the window to keyfable.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName("piano");
-    app.setWindowIcon(QIcon::fromTheme("piano", QIcon(":/piano.svg")));
+    app.setDesktopFileName("keyfable");
+    app.setWindowIcon(QIcon::fromTheme("keyfable", QIcon(":/keyfable.svg")));
 
     QQuickStyle::setStyle("Material");
 
@@ -44,6 +45,7 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Theme theme;
+    // Keep the settings namespace used by earlier releases.
     QSettings settings("Piano", "Piano");
     Backend backend;
     backend.setInstrument(settings.value("instrument", Backend::Grand).toInt());

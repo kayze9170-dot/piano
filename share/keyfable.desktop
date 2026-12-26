@@ -1,11 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Piano
-Name[ru]=Пианино
+Name=Keyfable
 Comment=Play and record a grand piano
 Comment[ru]=Игра на рояле и запись в WAV
-Exec=piano
-Icon=piano
+Exec=keyfable
+Icon=keyfable
 Terminal=false
 Categories=AudioVideo;Audio;Music;
-StartupWMClass=piano
+StartupWMClass=keyfable

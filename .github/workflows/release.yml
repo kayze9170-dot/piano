@@ -1,4 +1,4 @@
-name: Build Piano release
+name: Build Keyfable release
 
 on:
   workflow_dispatch:
@@ -7,7 +7,6 @@ on:
         description: Existing version tag to build and publish
         required: true
         type: string
-        default: v1.3.0
   push:
     tags:
       - 'v*'
@@ -36,20 +35,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist/Piano
-          install -m 755 build/piano dist/Piano/piano
-          install -m 644 LICENSE README.md CHANGELOG.md dist/Piano/
-          tar -C dist -czf dist/Piano-Linux-x86_64.tar.gz Piano
+          mkdir -p dist/Keyfable
+          install -m 755 build/keyfable dist/Keyfable/keyfable
+          install -m 644 LICENSE README.md CHANGELOG.md dist/Keyfable/
+          tar -C dist -czf dist/Keyfable-Linux-x86_64.tar.gz Keyfable
           mkdir -p dist/check
-          tar -xzf dist/Piano-Linux-x86_64.tar.gz -C dist/check
+          tar -xzf dist/Keyfable-Linux-x86_64.tar.gz -C dist/check
           QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
             OMARCHY_LOOK_SCREENSHOT="$PWD/dist/check/smoke.png" OMARCHY_LOOK_KEYS=F3 \
-            timeout 30 dist/check/Piano/piano
+            timeout 30 dist/check/Keyfable/keyfable
           test -s dist/check/smoke.png
       - uses: actions/upload-artifact@v4
         with:
-          name: Piano-Linux-x86_64
-          path: dist/Piano-Linux-x86_64.tar.gz
+          name: Keyfable-Linux-x86_64
+          path: dist/Keyfable-Linux-x86_64.tar.gz
           if-no-files-found: error
 
   windows:
@@ -118,8 +117,8 @@ jobs:
           & ./bin/release-windows.ps1 -QtRoot $env:QT_ROOT_DIR -FfmpegDir $tools -FontsDir (Join-Path $env:PREVIOUS 'fonts') -NoticesDir (Join-Path $env:PREVIOUS 'licenses')
       - uses: actions/upload-artifact@v4
         with:
-          name: Piano-Windows-x64
-          path: build/windows-release/Piano-Windows-x64.zip
+          name: Keyfable-Windows-x64
+          path: build/windows-release/Keyfable-Windows-x64.zip
           if-no-files-found: error
 
   publish:
@@ -149,5 +148,5 @@ jobs:
           awk -v version="$version" '$0 == "## " version { active=1; next } active && /^## / { exit } active { print }' CHANGELOG.md > release-notes.md
           test -s release-notes.md
           cd dist
-          sha256sum Piano-Windows-x64.zip Piano-Linux-x86_64.tar.gz > SHA256SUMS
-          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Piano $version" --notes-file ../release-notes.md Piano-Windows-x64.zip Piano-Linux-x86_64.tar.gz SHA256SUMS
+          sha256sum Keyfable-Windows-x64.zip Keyfable-Linux-x86_64.tar.gz > SHA256SUMS
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Keyfable $version" --notes-file ../release-notes.md Keyfable-Windows-x64.zip Keyfable-Linux-x86_64.tar.gz SHA256SUMS

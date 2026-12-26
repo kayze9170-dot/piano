@@ -47,7 +47,8 @@ Rectangle {
     readonly property real line: height-3
     readonly property real unit: width/whiteKeys
     readonly property real pixels: line/4
-    readonly property color accent: "#80dfbd"
+    property color accent: "#80dfbd"
+    property color gridColor: "#29333a"
 
     function titleFor(id) {
         return id < firstMidiId ? titles[id] : midiSongs[id-firstMidiId].title
@@ -204,7 +205,7 @@ Rectangle {
             width: 1
             height: lane.height
             x: index*lane.unit
-            color: "#29333a"
+            color: lane.gridColor
         }
     }
     Repeater {
@@ -214,7 +215,7 @@ Rectangle {
             width: lane.width
             height: 1
             y: (index+lane.beat-Math.floor(lane.beat))*lane.pixels
-            color: "#273139"
+            color: lane.gridColor
         }
     }
     Repeater {
@@ -241,7 +242,7 @@ Rectangle {
                 font.pixelSize: Math.max(7,Math.min(17,bar.width*0.78,bar.height*0.8))
             }
             radius: Math.min(height/2,4)
-            color: current ? (lane.matched.includes(note) ? "#66eca8" : "#ffd080") : cap && cap.dark ? "#91bff8" : lane.accent
+            color: current ? (lane.matched.includes(note) ? "#66eca8" : "#ffd080") : cap && cap.dark ? "#91bff8" : "#80dfbd"
         }
     }
     Rectangle {

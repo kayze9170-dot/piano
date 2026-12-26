@@ -41,7 +41,7 @@ void draw(QImage &image, const QList<PianoState> &states, int start, int current
     font.setBold(true);
     p.setFont(font);
     p.setPen(Qt::white);
-    p.drawText(40, 62, "Piano");
+    p.drawText(40, 62, "Keyfable");
     QStringList chord;
     for (int key : state.keys)
         chord << pitch(key);
