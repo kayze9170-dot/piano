@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2
+
+- The portable Windows and Linux release uses the Keyfable name. Start `Keyfable.exe` on Windows or `keyfable` on Linux.
+- Includes the 1.4.1 interface update and carries over your selected instrument from Piano.
+
 ## 1.4.1
 
 ### Keyfable
