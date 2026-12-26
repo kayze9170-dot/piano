@@ -1,4 +1,9 @@
 {
+  "Felt piano": "بيانو ناعم",
+  "Bright grand": "بيانو ساطع",
+  "Electric piano": "بيانو كهربائي",
+  "Bell piano": "بيانو الأجراس",
+  "F6   —   choose piano": "F6 — اختيار البيانو",
   "Volume": "الصوت",
   "■  Stop": "■  إيقاف",
   "Sustain": "الدواسة",
@@ -10,6 +15,7 @@
   "Keyboard shortcuts": "اختصارات لوحة المفاتيح",
   "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   الأوكتاف المنخفض",
   "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   الأوكتاف المرتفع",
+  "Shift+Space   —   toggle sustain": "Shift+مسافة — تشغيل الدواسة أو إيقافها",
   "Space   —   hold sustain     ·     ← →   —   shift octave": "مسافة — الدواسة     ·     ← → — الأوكتاف",
   "F2   —   metronome     ·     F4   —   record WAV": "F2 — المسرع     ·     F4 — تسجيل WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — تحرير المفاتيح     ·     Ctrl+Q — خروج",

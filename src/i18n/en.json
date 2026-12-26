@@ -1,4 +1,9 @@
 {
+  "Felt piano": "Felt piano",
+  "Bright grand": "Bright grand",
+  "Electric piano": "Electric piano",
+  "Bell piano": "Bell piano",
+  "F6   —   choose piano": "F6   —   choose piano",
   "Volume": "Volume",
   "■  Stop": "■  Stop",
   "Sustain": "Sustain",
@@ -10,6 +15,7 @@
   "Keyboard shortcuts": "Keyboard shortcuts",
   "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   lower octave",
   "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave",
+  "Shift+Space   —   toggle sustain": "Shift+Space   —   toggle sustain",
   "Space   —   hold sustain     ·     ← →   —   shift octave": "Space   —   hold sustain     ·     ← →   —   shift octave",
   "F2   —   metronome     ·     F4   —   record WAV": "F2   —   metronome     ·     F4   —   record WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc   —   release notes     ·     Ctrl+Q   —   quit",

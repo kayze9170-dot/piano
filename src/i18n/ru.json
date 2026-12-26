@@ -1,4 +1,9 @@
 {
+  "Felt piano": "Мягкое пианино",
+  "Bright grand": "Яркий рояль",
+  "Electric piano": "Электропиано",
+  "Bell piano": "Колокольчики",
+  "F6   —   choose piano": "F6 — выбор пианино",
   "Volume": "Громкость",
   "■  Stop": "■  Стоп",
   "Sustain": "Педаль",
@@ -10,6 +15,7 @@
   "Keyboard shortcuts": "Управление",
   "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   нижняя октава",
   "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   верхняя октава",
+  "Shift+Space   —   toggle sustain": "Shift+Пробел — включить или выключить педаль",
   "Space   —   hold sustain     ·     ← →   —   shift octave": "Пробел — удерживать педаль     ·     ← → — сменить октаву",
   "F2   —   metronome     ·     F4   —   record WAV": "F2 — метроном     ·     F4 — запись WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — отпустить клавиши     ·     Ctrl+Q — выход",

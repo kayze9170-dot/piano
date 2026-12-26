@@ -1,4 +1,9 @@
 {
+  "Felt piano": "Filtklaver",
+  "Bright grand": "Lyst flygel",
+  "Electric piano": "Elklaver",
+  "Bell piano": "Klokkeklaver",
+  "F6   —   choose piano": "F6 — vælg klaver",
   "Volume": "Lydstyrke",
   "■  Stop": "■  Stop",
   "Sustain": "Pedal",
@@ -10,6 +15,7 @@
   "Keyboard shortcuts": "Genveje",
   "Z S X D C V G B H N J M   —   lower octave": "Z S X D C V G B H N J M   —   nederste oktav",
   "Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave": "Q 2 W 3 E R 5 T 6 Y 7 U I   —   øverste oktav",
+  "Shift+Space   —   toggle sustain": "Shift+Mellemrum — slå pedalen til eller fra",
   "Space   —   hold sustain     ·     ← →   —   shift octave": "Mellemrum — hold pedalen     ·     ← → — skift oktav",
   "F2   —   metronome     ·     F4   —   record WAV": "F2 — metronom     ·     F4 — optag WAV",
   "Esc   —   release notes     ·     Ctrl+Q   —   quit": "Esc — slip tangenterne     ·     Ctrl+Q — afslut",

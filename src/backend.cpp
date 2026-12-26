@@ -68,6 +68,30 @@ void Backend::renderStereo(QSpan<float> out) {
     }
 }
 
+void Backend::setInstrument(int value) {
+    if (value < Grand || value > Bell || value == instrument())
+        return;
+    selected = static_cast<Instrument>(value);
+    emit instrumentChanged();
+}
+
+// Electric voices use phase in radians instead of a PCM read position.
+double Backend::Voice::electricSample() {
+    attack += (1 - attack) * 0.018;
+    double signal = std::sin(pos);
+    if (tone == Electric) {
+        signal += overtone * (0.36 * std::sin(2 * pos) + 0.18 * std::sin(3 * pos));
+        signal *= 0.88 + 0.12 * std::cos(pos / step * 0.00062);
+        overtone *= 0.99994;
+    } else {
+        signal += overtone * (0.32 * std::sin(2.007 * pos) + 0.55 * std::sin(3.51 * pos));
+        overtone *= 0.99997;
+    }
+    pos += step;
+    gain *= decay;
+    return signal * attack * gain;
+}
+
 // Each attack has a distinct id so rapid repeats can overlap the previous release.
 void Backend::render(QSpan<float> out) {
     std::fill(out.begin(), out.end(), 0.f);
@@ -81,13 +105,36 @@ void Backend::render(QSpan<float> out) {
             return (a.key < 0 ? 0 : a.id) < (b.key < 0 ? 0 : b.id);
         });
         int n = (k + 1) / 3;
-        *v = {k, 0, (32000. / 48000) * std::exp2((k - 3 * n) / 12.), samples[n].gain, id, false};
+        *v = {k, 0, (32000. / 48000) * std::exp2((k - 3 * n) / 12.), samples[n].gain, id, false, selected.load()};
+        const double frequency = 27.5 * std::exp2(k / 12.);
+        constexpr double radians = 6.283185307179586 / 48000;
+        if (v->tone == Electric || v->tone == Bell) {
+            v->step = radians * frequency;
+            v->gain = 0.23;
+            v->decay = std::exp(-(0.85 + frequency / 900) / 48000);
+        } else if (v->tone != Grand) {
+            const double cutoff = v->tone == Felt ? 350 + frequency * 1.1 : 1400 + frequency;
+            v->filter = 1 - std::exp(-radians * cutoff);
+        }
     }
     for (auto &v : voices) {
         if (v.key < 0)
             continue;
-        if (!held && gates[v.key] != v.id)
+        const unsigned gate = gates[v.key].load();
+        if (!gate || (!held && gate != v.id))
             v.damping = true;
+        if (v.tone == Electric || v.tone == Bell) {
+            for (float &x : out) {
+                x += v.electricSample();
+                if (v.damping)
+                    v.gain *= 0.99955;
+                if (v.gain < 0.00001) {
+                    v.key = -1;
+                    break;
+                }
+            }
+            continue;
+        }
         const auto &data = samples[(v.key + 1) / 3].data;
         const auto *p = reinterpret_cast<const qint16 *>(data.constData());
         for (float &x : out) {
@@ -96,7 +143,12 @@ void Backend::render(QSpan<float> out) {
                 v.key = -1;
                 break;
             }
-            x += (p[i] + (p[i + 1] - p[i]) * (v.pos - i)) * v.gain;
+            double sample = (p[i] + (p[i + 1] - p[i]) * (v.pos - i)) * v.gain;
+            if (v.tone != Grand) {
+                v.low += v.filter * (sample - v.low);
+                sample = v.tone == Felt ? v.low * 1.12 : sample + 0.85 * (sample - v.low);
+            }
+            x += sample;
             v.pos += v.step;
             if (v.damping)
                 v.gain *= 0.99955;
@@ -176,11 +228,16 @@ void Backend::sustain(bool on, bool keyboard) {
     emit changed();
 }
 void Backend::panic() {
+    latched = false;
+    releaseInputs();
+}
+void Backend::releaseInputs() {
     for (int source : heldNotes.keys()) endNote(source);
     down.clear();
     for (auto &g : gates)
         g = 0;
-    latched = space = held = false;
+    space = false;
+    held = latched;
     emit changed();
 }
 void Backend::shift(int direction) {
@@ -189,7 +246,7 @@ void Backend::shift(int direction) {
 }
 bool Backend::eventFilter(QObject *, QEvent *e) {
     if (e->type() == QEvent::ApplicationDeactivate)
-        panic();
+        releaseInputs();
     if (e->type() != QEvent::KeyPress && e->type() != QEvent::KeyRelease)
         return false;
     auto *key = static_cast<QKeyEvent *>(e);
@@ -211,7 +268,11 @@ bool Backend::eventFilter(QObject *, QEvent *e) {
         return true;
     }
     if (key->key() == Qt::Key_Space) {
-        if (!key->isAutoRepeat())
+        if (key->isAutoRepeat())
+            return true;
+        if (on && key->modifiers().testFlag(Qt::ShiftModifier))
+            sustain(!latched, false);
+        else if (on || space)
             sustain(on, true);
         return true;
     }

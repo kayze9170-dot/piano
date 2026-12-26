@@ -27,19 +27,22 @@ ApplicationWindow {
     readonly property int metronomeBpm: ticking && !(lesson.visible && lesson.guided) ? bpm : 0
     readonly property bool wideLesson: lesson.visible && lesson.displayEnd > lesson.displayBase+24
     onMetronomeBpmChanged: backend.tempo(metronomeBpm)
-    onActiveChanged: if (!active) backend.panic()
+    onActiveChanged: if (!active) backend.releaseInputs()
     function toggleLesson() {
         if (lesson.visible) lesson.exitLesson()
         else library.open()
     }
+    readonly property var instruments: ["Yamaha C5", qsTr("Felt piano"), qsTr("Bright grand"),
+                                        qsTr("Electric piano"), qsTr("Bell piano")]
+    Shortcut { sequence: "F6"; onActivated: sounds.visible ? sounds.close() : sounds.open() }
     Shortcut { sequence: "F3"; onActivated: library.visible ? library.close() : library.open() }
-    Shortcut { sequence: "Return"; enabled: lesson.visible && !help.visible && !library.visible; onActivated: lesson.start(lesson.selection) }
-    Shortcut { sequence: "Left"; enabled: !library.visible && (!lesson.visible || (wideLesson && backend.base > lesson.displayBase)); onActivated: backend.shift(-1) }
-    Shortcut { sequence: "Right"; enabled: !library.visible && (!lesson.visible || (wideLesson && backend.base+24 < lesson.displayEnd)); onActivated: backend.shift(1) }
+    Shortcut { sequence: "Return"; enabled: lesson.visible && !help.visible && !library.visible && !sounds.visible; onActivated: lesson.start(lesson.selection) }
+    Shortcut { sequence: "Left"; enabled: !sounds.visible && !library.visible && (!lesson.visible || (wideLesson && backend.base > lesson.displayBase)); onActivated: backend.shift(-1) }
+    Shortcut { sequence: "Right"; enabled: !sounds.visible && !library.visible && (!lesson.visible || (wideLesson && backend.base+24 < lesson.displayEnd)); onActivated: backend.shift(1) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Shortcut { sequence: "F1"; onActivated: help.open() }
     Shortcut { sequence: "?"; onActivated: help.open() }
-    Shortcut { sequence: "Escape"; enabled: !help.visible && !library.visible; onActivated: { if (lesson.visible) lesson.exitLesson(); else backend.panic() } }
+    Shortcut { sequence: "Escape"; enabled: !help.visible && !library.visible && !sounds.visible; onActivated: { if (lesson.visible) lesson.exitLesson(); else backend.panic() } }
     Shortcut { sequence: "F2"; onActivated: win.ticking = !win.ticking }
     onClosing: {
         if (backend.filming) backend.video()
@@ -83,11 +86,57 @@ ApplicationWindow {
             LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
             LayoutMirroring.childrenInherit: true
             spacing: win.narrow ? 6 : 12
-            Image { visible: win.width >= 580; source: "qrc:/piano.svg"; sourceSize: Qt.size(42,42) }
-            Column {
-                visible: win.width >= 545
-                Label { text: "Piano"; font.pixelSize: 23; font.bold: true }
-                Label { text: "YAMAHA  C5"; font.letterSpacing: 2; font.pixelSize: 10; color: win.mint }
+            Image { visible: win.width >= 680; source: "qrc:/piano.svg"; sourceSize: Qt.size(42,42) }
+            Pad {
+                id: instrumentButton
+                objectName: "instrumentButton"
+                label: (win.width < 620 ? "♫" : win.instruments[backend.instrument]) + "  ▾"
+                lit: true
+                onHit: sounds.open()
+                ToolTip.visible: instrumentHover.hovered && !sounds.visible
+                ToolTip.text: win.instruments[backend.instrument] + "  ·  F6"
+                HoverHandler { id: instrumentHover }
+                Popup {
+                    id: sounds
+                    focus: true
+                    function step(delta) {
+                        const count = win.instruments.length
+                        backend.instrument = (backend.instrument + delta + count) % count
+                    }
+                    exit: null
+                    y: instrumentButton.height + 4
+                    width: 230
+                    padding: 6
+                    background: Rectangle {
+                        color: theme.background
+                        border.color: theme.accent
+                        radius: theme.radius
+                    }
+                    contentItem: Column {
+                        focus: true
+                        Keys.onDownPressed: sounds.step(1)
+                        Keys.onUpPressed: sounds.step(-1)
+                        Keys.onRightPressed: sounds.step(1)
+                        Keys.onLeftPressed: sounds.step(-1)
+                        Keys.onReturnPressed: sounds.close()
+                        Keys.onEnterPressed: sounds.close()
+                        Repeater {
+                            model: win.instruments
+                            MenuItem {
+                                required property int index
+                                required property string modelData
+                                width: parent.width
+                                focusPolicy: Qt.NoFocus
+                                text: (backend.instrument === index ? "✓   " : "      ") + modelData
+                                Material.foreground: backend.instrument === index ? win.mint : theme.foreground
+                                onTriggered: {
+                                    backend.instrument = index
+                                    sounds.close()
+                                }
+                            }
+                        }
+                    }
+                }
             }
             Item { Layout.fillWidth: true }
             Pad {
@@ -96,9 +145,10 @@ ApplicationWindow {
                 lit: lesson.visible
                 onHit: win.toggleLesson()
             }
-            Label { visible: !win.narrow; text: qsTr("Volume"); opacity: 0.78 }
+            Label { visible: win.width >= 880; text: qsTr("Volume"); opacity: 0.78 }
             Slider {
                 Layout.preferredWidth: Math.min(win.width*0.16,200)
+                Layout.minimumWidth: 42
                 focusPolicy: Qt.NoFocus
                 value: 0.8
                 Material.accent: win.mint
@@ -425,13 +475,15 @@ ApplicationWindow {
         padding: 26
         background: Rectangle { color: theme.background; border.color: theme.accent; radius: theme.radius }
         contentItem: Column {
-            spacing: 13
+            spacing: win.height < 450 ? 5 : 11
             Label { text: qsTr("Keyboard shortcuts"); font.pixelSize: 22; font.bold: true }
             Label { text: qsTr("Z S X D C V G B H N J M   —   lower octave") }
             Label { text: qsTr("Q 2 W 3 E R 5 T 6 Y 7 U I   —   upper octave") }
             Label { text: qsTr("Space   —   hold sustain     ·     ← →   —   shift octave") }
+            Label { text: qsTr("Shift+Space   —   toggle sustain") }
             Label { text: qsTr("F2   —   metronome     ·     F4   —   record WAV") }
             Label { text: qsTr("F3   —   lessons     ·     Enter   —   restart") }
+            Label { text: qsTr("F6   —   choose piano") }
             Label { text: qsTr("F5   —   record video with sound (MP4)") }
             Label { text: qsTr("Esc   —   release notes     ·     Ctrl+Q   —   quit") }
             Label { text: "Salamander Grand Piano  ·  Alexander Holm  ·  CC BY 3.0"; opacity: 0.65; font.pixelSize: 12 }

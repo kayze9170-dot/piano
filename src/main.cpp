@@ -7,6 +7,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSettings>
 #include <QTimer>
 #include <QUrl>
 
@@ -43,7 +44,12 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Theme theme;
+    QSettings settings("Piano", "Piano");
     Backend backend;
+    backend.setInstrument(settings.value("instrument", Backend::Grand).toInt());
+    QObject::connect(&backend, &Backend::instrumentChanged, &app, [&] {
+        settings.setValue("instrument", backend.instrument());
+    });
     if (!qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")) backend.startAudio();
 
     QQmlApplicationEngine engine;

@@ -200,6 +200,25 @@ private slots:
         QVERIFY(b.notes().isEmpty());
     }
 
+    void pianoTones() {
+        Backend piano;
+        QCOMPARE(piano.instrument(), int(Backend::Grand));
+        std::array<std::array<float, 4096>, 5> attacks{};
+        std::array<float, 4096> tail{};
+        for (int tone = Backend::Grand; tone <= Backend::Bell; ++tone) {
+            piano.setInstrument(tone);
+            piano.press(1, 60);
+            piano.render(attacks[tone]);
+            QVERIFY(*std::max_element(attacks[tone].begin(), attacks[tone].end()) > 0.001f);
+            for (int other = 0; other < tone; ++other)
+                QVERIFY(attacks[tone] != attacks[other]);
+            piano.release(1);
+            for (int i = 0; i < 8; ++i)
+                piano.render(tail);
+            QVERIFY(std::all_of(tail.begin(), tail.end(), [](float x) { return x == 0; }));
+        }
+    }
+
     void stereoOutput() {
         Backend piano;
         piano.press(1, 60);
@@ -517,6 +536,29 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(window));
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
+
+        QTest::keyClick(window, Qt::Key_F6);
+        QTest::keyClick(window, Qt::Key_Down);
+        QCOMPARE(backend.instrument(), int(Backend::Felt));
+        QTest::keyClick(window, Qt::Key_Left);
+        QCOMPARE(backend.instrument(), int(Backend::Grand));
+        QTest::keyClick(window, Qt::Key_Up);
+        QCOMPARE(backend.instrument(), int(Backend::Bell));
+        QTest::keyClick(window, Qt::Key_Right);
+        QCOMPARE(backend.instrument(), int(Backend::Grand));
+        QCOMPARE(backend.base(), 48);
+        QTest::keyClick(window, Qt::Key_Return);
+
+        QTest::keyClick(window, Qt::Key_Space, Qt::ShiftModifier);
+        QVERIFY(backend.pedal());
+        QTest::keyPress(window, Qt::Key_Z);
+        QEvent deactivate(QEvent::ApplicationDeactivate);
+        QCoreApplication::sendEvent(qApp, &deactivate);
+        QVERIFY(backend.notes().isEmpty());
+        QVERIFY(backend.pedal());
+        QTest::keyRelease(window, Qt::Key_Z);
+        QTest::keyClick(window, Qt::Key_Space, Qt::ShiftModifier);
+        QVERIFY(!backend.pedal());
 
         auto *board=item(window->contentItem(),"board");
         QVERIFY(board);

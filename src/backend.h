@@ -13,6 +13,7 @@
 
 class Backend : public QObject {
     Q_OBJECT
+    Q_PROPERTY(int instrument READ instrument WRITE setInstrument NOTIFY instrumentChanged)
     Q_PROPERTY(QStringList notes READ notes NOTIFY changed)
     Q_PROPERTY(QVariantList lastTake READ lastTake NOTIFY takeChanged)
     Q_PROPERTY(bool pedal READ pedal NOTIFY changed)
@@ -27,6 +28,9 @@ class Backend : public QObject {
   public:
     explicit Backend(const QString &recordingDirectory = {});
     ~Backend() override;
+    enum Instrument { Grand, Felt, Bright, Electric, Bell };
+    int instrument() const { return selected.load(); }
+    void setInstrument(int value);
     void startAudio();
     void render(QSpan<float> out);
     void renderStereo(QSpan<float> out);
@@ -45,6 +49,7 @@ class Backend : public QObject {
     Q_INVOKABLE void release(int source);
     Q_INVOKABLE void shift(int direction);
     Q_INVOKABLE void sustain(bool on, bool keyboard);
+    Q_INVOKABLE void releaseInputs();
     Q_INVOKABLE void panic();
     Q_INVOKABLE void level(double value) { volume = value; }
     Q_INVOKABLE void tempo(int value) { bpm = value; }
@@ -53,6 +58,7 @@ class Backend : public QObject {
     Q_INVOKABLE QVariantMap loadMidi(const QUrl &url) const;
     bool eventFilter(QObject *, QEvent *) override;
   signals:
+    void instrumentChanged();
     void changed();
     void takeChanged();
     void noteAttacked(int note);
@@ -67,11 +73,16 @@ class Backend : public QObject {
         double pos = 0, step = 0, gain = 0;
         unsigned id = 0;
         bool damping = false;
+        Instrument tone = Grand;
+        double low = 0, filter = 0;
+        double decay = 1, overtone = 1, attack = 0;
+        double electricSample();
     };
     std::array<Sample, 30> samples;
     std::array<Voice, 64> voices;
     std::array<std::atomic<unsigned>, 88> gates{};
     std::array<unsigned, 88> seen{};
+    std::atomic<Instrument> selected{Grand};
     std::atomic<float> volume{0.8f};
     std::atomic<int> bpm{0};
     std::atomic<bool> held{false};
