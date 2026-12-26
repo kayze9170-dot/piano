@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3
+
+- The GitHub repository is now `kayze9170-dot/keyfable`. The README links to releases at the new address.
+
 ## 1.4.2
 
 - The portable Windows and Linux release uses the Keyfable name. Start `Keyfable.exe` on Windows or `keyfable` on Linux.

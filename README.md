@@ -4,7 +4,7 @@
 
 Локальное пианино для Windows и Linux с записью WAV и MP4. Интернет для игры не нужен.
 
-**[Скачать последнюю версию для Windows или Linux](https://github.com/kayze9170-dot/piano/releases/latest)**
+**[Скачать последнюю версию для Windows или Linux](https://github.com/kayze9170-dot/keyfable/releases/latest)**
 
 Архивы версий до переименования опубликованы под именем Piano.
 

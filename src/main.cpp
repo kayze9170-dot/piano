@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
     app.setApplicationName("keyfable");
     app.setApplicationDisplayName("Keyfable");
-    app.setApplicationVersion("1.4.2");
+    app.setApplicationVersion("1.4.3");
 #ifdef Q_OS_WIN
     const QString fonts = QCoreApplication::applicationDirPath() + "/fonts/";
     if (QFontDatabase::addApplicationFont(fonts + "LiberationSans-Regular.ttf") >= 0) {
